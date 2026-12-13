@@ -1,6 +1,6 @@
 # Известные ограничения
 
-Актуально на 2026-10-11. Полный прежний журнал из 51 раздела сохранён в
+Актуально на 2026-12-13. Полный прежний журнал из 51 раздела сохранён в
 [`docs/history/KNOWN-ISSUES.md`](docs/history/KNOWN-ISSUES.md).
 
 ## 1. Поддерживается только CMP 70HX
@@ -41,6 +41,18 @@ EFI-файл не подписан: Secure Boot должен быть выклю
 в GFX-маску (`numGfxTpc=15`, `physGfxGpcMask=0x3C`), поэтому дальнейший поиск
 обычной runtime software-маски закрыт. Это не разрешение записывать OTP/fuse
 регистры и не доказательство работоспособности отключённых блоков.
+
+## 4.1. Media и RT не выводятся из raster (Stage 1)
+
+Stage 1 read-only на 30 SM показал: D3D12 raster работает, но NVENC/NVDEC
+недоступны (`OpenEncodeSessionEx failed: unsupported device`, `Codec ... is
+not supported`), а `nvJPEG` library хотя и декодирует 1024×1024 JPEG со
+скоростью `784.6 MP/s`, поднимает только GPU utilization, но не счётчик
+JPEG-движка (`0%`). Поэтому аппаратный NVJPG не подтверждён. DXR `1.0` и
+Vulkan RT pipeline/AS заявлены, но текущего workload-доказательства нет;
+`VK_KHR_ray_query` и Vulkan video extensions отсутствуют. Нельзя считать
+raster-бенчмарк доказательством RT/media или 48 SM. Детали:
+[`docs/STAGE1-30SM-AUDIT.md`](docs/STAGE1-30SM-AUDIT.md).
 
 ## 5. PCIe остаётся Gen1 x4
 

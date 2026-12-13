@@ -1,0 +1,217 @@
+===== h264_sw_encode =====
+ffmpeg.exe : Input #0, lavfi, from 'testsrc2=size=1280x720:rate=30':
+строка:1 знак:349
++ ... Path $log -Append; & $ff -hide_banner -benchmark @ffargs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Input #0, lavfi...0x720:rate=30'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Video: wrapped_avframe, yuv420p, 1280x720 [SAR 1:1 DAR 16:9], 30 fps, 30 tbr, 30 tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (wrapped_avframe (native) -> h264 (libx264))
+Press [q] to stop, [?] for help
+[libx264 @ 000001ef1e54bf40] using SAR=1/1
+[libx264 @ 000001ef1e54bf40] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+[libx264 @ 000001ef1e54bf40] profile High, level 3.1, 4:2:0, 8-bit
+[libx264 @ 000001ef1e54bf40] 264 - core 164 r3161 a354f11 - H.264/MPEG-4 AVC codec - Copyleft 2003-2023 - http://www.vi
+deolan.org/x264.html - options: cabac=1 ref=1 deblock=1:0:0 analyse=0x3:0x113 me=hex subme=2 psy=1 psy_rd=1.00:0.00 mix
+ed_ref=0 me_range=16 chroma_me=1 trellis=0 8x8dct=1 cqm=0 deadzone=21,11 fast_pskip=1 chroma_qp_offset=0 threads=18 loo
+kahead_threads=5 sliced_threads=0 nr=0 decimate=1 interlaced=0 bluray_compat=0 constrained_intra=0 bframes=3 b_pyramid=
+2 b_adapt=1 b_bias=0 direct=1 weightb=1 open_gop=0 weightp=1 keyint=250 keyint_min=25 scenecut=40 intra_refresh=0 rc_lo
+okahead=10 rc=abr mbtree=1 bitrate=6000 ratetol=1.0 qcomp=0.60 qpmin=0 qpmax=69 qpstep=4 ip_ratio=1.40 aq=1:1.00
+Output #0, mp4, to 'C:\Users\Administrator\Desktop\cmp70hx\exp-e0\out\stage1\media\test_h264_sw.mp4':
+  Metadata:
+    encoder         : Lavf60.16.100
+  Stream #0:0: Video: h264 (avc1 / 0x31637661), yuv420p(progressive), 1280x720 [SAR 1:1 DAR 16:9], q=2-31, 6000 kb/s, 3
+0 fps, 15360 tbn
+    Metadata:
+      encoder         : Lavc60.31.102 libx264
+    Side data:
+      cpb: bitrate max/min/avg: 0/0/6000000 buffer size: 0 vbv_delay: N/A
+frame=    0 fps=0.0 q=0.0 size=       0kB time=N/A bitrate=N/A speed=N/A    
+[out#0/mp4 @ 000001ef1e54a740] video:3635kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead
+: 0.068849%
+frame=  150 fps=0.0 q=-1.0 Lsize=    3638kB time=00:00:04.90 bitrate=6081.9kbits/s speed=15.5x    
+bench: utime=2.562s stime=0.156s rtime=0.316s
+bench: maxrss=365184kB
+[libx264 @ 000001ef1e54bf40] frame I:1     Avg QP: 3.56  size: 35718
+[libx264 @ 000001ef1e54bf40] frame P:60    Avg QP: 8.13  size: 29521
+[libx264 @ 000001ef1e54bf40] frame B:89    Avg QP:16.59  size: 21516
+[libx264 @ 000001ef1e54bf40] consecutive B-frames:  3.3% 40.0% 38.0% 18.7%
+[libx264 @ 000001ef1e54bf40] mb I  I16..4: 88.2%  0.5% 11.3%
+[libx264 @ 000001ef1e54bf40] mb P  I16..4: 11.2%  0.3%  2.7%  P16..4:  3.1%  2.9%  3.0%  0.0%  0.0%    skip:76.8%
+[libx264 @ 000001ef1e54bf40] mb B  I16..4:  0.4%  0.0%  0.0%  B16..8:  6.0%  4.0%  2.3%  direct: 1.8%  skip:85.6%  L0:3
+3.8% L1:34.3% BI:32.0%
+[libx264 @ 000001ef1e54bf40] final ratefactor: 13.43
+[libx264 @ 000001ef1e54bf40] 8x8 transform intra:2.0% inter:9.3%
+[libx264 @ 000001ef1e54bf40] coded y,uvDC,uvAC intra: 15.7% 23.0% 21.8% inter: 4.8% 8.2% 7.2%
+[libx264 @ 000001ef1e54bf40] i16 v,h,dc,p: 94%  5%  1%  0%
+[libx264 @ 000001ef1e54bf40] i8 v,h,dc,ddl,ddr,vr,hd,vl,hu: 16% 23% 36% 10%  2%  2%  2%  5%  3%
+[libx264 @ 000001ef1e54bf40] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu: 23% 19% 29%  6%  4%  4%  5%  5%  5%
+[libx264 @ 000001ef1e54bf40] i8c dc,h,v,p: 77%  9% 12%  2%
+[libx264 @ 000001ef1e54bf40] Weighted P-Frames: Y:0.0% UV:0.0%
+[libx264 @ 000001ef1e54bf40] kb/s:5955.06
+EXIT=0
+===== hevc_sw_encode =====
+ffmpeg.exe : Input #0, lavfi, from 'testsrc2=size=1280x720:rate=30':
+строка:1 знак:349
++ ... Path $log -Append; & $ff -hide_banner -benchmark @ffargs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Input #0, lavfi...0x720:rate=30'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Video: wrapped_avframe, yuv420p, 1280x720 [SAR 1:1 DAR 16:9], 30 fps, 30 tbr, 30 tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (wrapped_avframe (native) -> hevc (libx265))
+Press [q] to stop, [?] for help
+x265 [info]: HEVC encoder version 3.5+111-c0af18dd5
+x265 [info]: build info [Windows][GCC 13.2.0][64 bit] 8bit+10bit+12bit
+x265 [info]: using cpu capabilities: MMX2 SSE2Fast LZCNT SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+x265 [info]: Main profile, Level-3.1 (Main tier)
+x265 [info]: Thread pool created using 12 threads
+x265 [info]: Slices                              : 1
+x265 [info]: frame threads / pool features       : 3 / wpp(12 rows)
+x265 [info]: Coding QT: max CU size, min CU size : 64 / 8
+x265 [info]: Residual QT: max TU size, max depth : 32 / 1 inter / 1 intra
+x265 [info]: ME / range / subpel / merge         : hex / 57 / 1 / 2
+x265 [info]: Keyframe min / max / scenecut / bias  : 25 / 250 / 40 / 5.00 
+x265 [info]: Lookahead / bframes / badapt        : 15 / 4 / 0
+x265 [info]: b-pyramid / weightp / weightb       : 1 / 1 / 0
+x265 [info]: References / ref-limit  cu / depth  : 2 / on / on
+x265 [info]: AQ: mode / str / qg-size / cu-tree  : 2 / 1.0 / 32 / 1
+x265 [info]: Rate Control / qCompress            : ABR-6000 kbps / 0.60
+x265 [info]: tools: rd=2 psy-rd=2.00 early-skip rskip mode=1 signhide tmvp
+x265 [info]: tools: fast-intra strong-intra-smoothing lslices=4 deblock sao
+Output #0, mp4, to 'C:\Users\Administrator\Desktop\cmp70hx\exp-e0\out\stage1\media\test_hevc_sw.mp4':
+  Metadata:
+    encoder         : Lavf60.16.100
+  Stream #0:0: Video: hevc (hvc1 / 0x31637668), yuv420p(progressive), 1280x720 [SAR 1:1 DAR 16:9], q=2-31, 6000 kb/s, 3
+0 fps, 15360 tbn
+    Metadata:
+      encoder         : Lavc60.31.102 libx265
+    Side data:
+      cpb: bitrate max/min/avg: 0/0/6000000 buffer size: 0 vbv_delay: N/A
+frame=    0 fps=0.0 q=0.0 size=       0kB time=N/A bitrate=N/A speed=N/A    
+frame=   30 fps=0.0 q=23.6 size=     512kB time=00:00:00.93 bitrate=4494.3kbits/s speed=1.86x    
+frame=   75 fps= 75 q=23.7 size=    1792kB time=00:00:02.43 bitrate=6033.0kbits/s speed=2.42x    
+frame=  117 fps= 78 q=22.9 size=    2816kB time=00:00:03.83 bitrate=6018.0kbits/s speed=2.54x    
+[out#0/mp4 @ 0000028ddaf02e00] video:3700kB audio:0kB subtitle:0kB other streams:0kB global headers:2kB muxing overhead
+: 0.133183%
+frame=  150 fps= 78 q=23.9 Lsize=    3705kB time=00:00:04.90 bitrate=6194.0kbits/s speed=2.56x    
+bench: utime=8.125s stime=0.094s rtime=1.912s
+bench: maxrss=285208kB
+x265 [info]: frame I:      1, Avg QP:16.51  kb/s: 11097.84
+x265 [info]: frame P:     30, Avg QP:18.82  kb/s: 9932.64 
+x265 [info]: frame B:    119, Avg QP:23.56  kb/s: 5042.74 
+x265 [info]: Weighted P-Frames: Y:0.0% UV:0.0%
+
+encoded 150 frames in 1.90s (79.03 fps), 6061.09 kb/s, Avg QP:22.56
+EXIT=0
+===== mjpeg_sw_encode =====
+ffmpeg.exe : Input #0, lavfi, from 'testsrc2=size=640x360:rate=30':
+строка:1 знак:349
++ ... Path $log -Append; & $ff -hide_banner -benchmark @ffargs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Input #0, lavfi...0x360:rate=30'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Video: wrapped_avframe, yuv420p, 640x360 [SAR 1:1 DAR 16:9], 30 fps, 30 tbr, 30 tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (wrapped_avframe (native) -> mjpeg (native))
+Press [q] to stop, [?] for help
+[swscaler @ 000002c2cf6f6300] deprecated pixel format used, make sure you did set range correctly
+Output #0, avi, to 'C:\Users\Administrator\Desktop\cmp70hx\exp-e0\out\stage1\media\test_mjpeg.avi':
+  Metadata:
+    ISFT            : Lavf60.16.100
+  Stream #0:0: Video: mjpeg (MJPG / 0x47504A4D), yuvj420p(pc, progressive), 640x360 [SAR 1:1 DAR 16:9], q=2-31, 200 kb/
+s, 30 fps, 30 tbn
+    Metadata:
+      encoder         : Lavc60.31.102 mjpeg
+    Side data:
+      cpb: bitrate max/min/avg: 0/0/200000 buffer size: 0 vbv_delay: N/A
+frame=    0 fps=0.0 q=0.0 size=       0kB time=N/A bitrate=N/A speed=N/A    
+[out#0/avi @ 000002c2cf29ef40] video:965kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead:
+ 0.731255%
+frame=   60 fps=0.0 q=5.0 Lsize=     972kB time=00:00:01.96 bitrate=4048.5kbits/s speed=55.4x    
+bench: utime=0.109s stime=0.016s rtime=0.036s
+bench: maxrss=86680kB
+EXIT=0
+===== h264_cuvid_decode =====
+ffmpeg.exe : Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'C:\Users\Administrator\Desktop\cmp70hx\exp-e0\out\stage1\media\te
+st_h264_sw.mp4':
+строка:1 знак:349
++ ... Path $log -Append; & $ff -hide_banner -benchmark @ffargs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Input #0, mov,m...t_h264_sw.mp4'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:05.00, start: 0.000000, bitrate: 5960 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1280x720 [SAR 1:1 DAR 16:9], 595
+6 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+[h264_cuvid @ 00000263541f0bc0] Codec h264_cuvid is not supported.
+[vist#0:0/h264 @ 00000263541f0a40] Error while opening decoder: Invalid argument
+[vost#0:0/wrapped_avframe @ 0000026353ab6d00] Error initializing a simple filtergraph
+Error opening output file -.
+Error opening output files: Invalid argument
+bench: maxrss=230552kB
+EXIT=-22
+===== hevc_cuvid_decode =====
+ffmpeg.exe : Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'C:\Users\Administrator\Desktop\cmp70hx\exp-e0\out\stage1\media\te
+st_hevc_sw.mp4':
+строка:1 знак:349
++ ... Path $log -Append; & $ff -hide_banner -benchmark @ffargs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Input #0, mov,m...t_hevc_sw.mp4'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:05.00, start: 0.000000, bitrate: 6070 kb/s
+  Stream #0:0[0x1](und): Video: hevc (Main) (hvc1 / 0x31637668), yuv420p(tv, progressive), 1280x720 [SAR 1:1 DAR 16:9],
+ 6062 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx265
+[hevc_cuvid @ 0000022d16e27fc0] Codec hevc_cuvid is not supported.
+[vist#0:0/hevc @ 0000022d16e2c1c0] Error while opening decoder: Invalid argument
+[vost#0:0/wrapped_avframe @ 0000022d16e1fcc0] Error initializing a simple filtergraph
+Error opening output file -.
+Error opening output files: Invalid argument
+bench: maxrss=231068kB
+EXIT=-22
+===== mjpeg_cuvid_decode =====
+ffmpeg.exe : Input #0, avi, from 'C:\Users\Administrator\Desktop\cmp70hx\exp-e0\out\stage1\media\test_mjpeg.avi':
+строка:1 знак:349
++ ... Path $log -Append; & $ff -hide_banner -benchmark @ffargs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Input #0, avi, ...est_mjpeg.avi'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Metadata:
+    software        : Lavf60.16.100
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 3981 kb/s
+  Stream #0:0: Video: mjpeg (Baseline) (MJPG / 0x47504A4D), yuvj420p(pc, bt470bg/unknown/unknown), 640x360 [SAR 1:1 DAR
+ 16:9], 4019 kb/s, 30 fps, 30 tbr, 30 tbn
+[mjpeg_cuvid @ 0000012b7e475e80] Codec mjpeg_cuvid is not supported.
+[vist#0:0/mjpeg @ 0000012b7e475cc0] Error while opening decoder: Invalid argument
+[vost#0:0/wrapped_avframe @ 0000012b7e45e240] Error initializing a simple filtergraph
+Error opening output file -.
+Error opening output files: Invalid argument
+bench: maxrss=229940kB
+EXIT=-22

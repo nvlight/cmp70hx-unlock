@@ -1,0 +1,372 @@
+{
+  "root": "C:\\Users\\Administrator\\Desktop\\cmp70hx\\bioses",
+  "needles": [
+    "94.04.5d.00.07",
+    "CMP 70HX",
+    "CMP 70",
+    "GA104",
+    "248A",
+    "248a",
+    "NVIDIA",
+    "3070 Ti",
+    "3070",
+    "GA104-"
+  ],
+  "roms": [
+    {
+      "name": "248379.rom",
+      "size": 999424,
+      "crc32_first4k": "0x57CB2198",
+      "crc32_whole": "0xD057DF2D",
+      "strings": {
+        "NVIDIA": [
+          27688,
+          37611,
+          57563,
+          57583
+        ]
+      },
+      "marker_strings": [
+        {
+          "off": "0x6C28",
+          "text": "NVIDIA Corp"
+        },
+        {
+          "off": "0x92D3",
+          "text": "Copyright (C) 1996-2020 NVIDIA Corp."
+        },
+        {
+          "off": "0xE0DB",
+          "text": "NVIDIA"
+        },
+        {
+          "off": "0xE0EF",
+          "text": "NVIDIA Corporation"
+        }
+      ]
+    },
+    {
+      "name": "Asus.RTX3090.24576.210309_7.rom",
+      "size": 999424,
+      "crc32_first4k": "0xAD9B651B",
+      "crc32_whole": "0xFEFDBFF8",
+      "strings": {
+        "NVIDIA": [
+          21603,
+          27660,
+          37611,
+          57563,
+          57583
+        ]
+      },
+      "marker_strings": [
+        {
+          "off": "0x5463",
+          "text": "NVIDIA#"
+        },
+        {
+          "off": "0x6C0C",
+          "text": "NVIDIA Corp"
+        },
+        {
+          "off": "0x92D3",
+          "text": "Copyright (C) 1996-2020 NVIDIA Corp."
+        },
+        {
+          "off": "0xE0DB",
+          "text": "NVIDIA"
+        },
+        {
+          "off": "0xE0EF",
+          "text": "NVIDIA Corporation"
+        }
+      ]
+    },
+    {
+      "name": "EVGA.RTX3070.8192.210401.rom",
+      "size": 999424,
+      "crc32_first4k": "0xE812FE96",
+      "crc32_whole": "0xE660EA7B",
+      "strings": {
+        "NVIDIA": [
+          21603,
+          27660,
+          37611,
+          57546,
+          57566
+        ]
+      },
+      "marker_strings": [
+        {
+          "off": "0x5463",
+          "text": "NVIDIA#"
+        },
+        {
+          "off": "0x6C0C",
+          "text": "NVIDIA Corp"
+        },
+        {
+          "off": "0x92B9",
+          "text": "Version 94.04.3A.80.37 "
+        },
+        {
+          "off": "0x92D3",
+          "text": "Copyright (C) 1996-2020 NVIDIA Corp."
+        },
+        {
+          "off": "0xE0CA",
+          "text": "NVIDIA"
+        },
+        {
+          "off": "0xE0DE",
+          "text": "NVIDIA Corporation"
+        }
+      ]
+    },
+    {
+      "name": "EVGA.RTX3090.24576.201124.rom",
+      "size": 999424,
+      "crc32_first4k": "0x7E47D649",
+      "crc32_whole": "0x0FB4B684",
+      "strings": {
+        "NVIDIA": [
+          21622,
+          27676,
+          37611,
+          57611,
+          57631
+        ]
+      },
+      "marker_strings": [
+        {
+          "off": "0x5476",
+          "text": "NVIDIA6"
+        },
+        {
+          "off": "0x6C1C",
+          "text": "NVIDIA Corp"
+        },
+        {
+          "off": "0x92D3",
+          "text": "Copyright (C) 1996-2020 NVIDIA Corp."
+        },
+        {
+          "off": "0xE10B",
+          "text": "NVIDIA"
+        },
+        {
+          "off": "0xE11F",
+          "text": "NVIDIA Corporation"
+        }
+      ]
+    },
+    {
+      "name": "GA104-etalon-2.rom",
+      "size": 999424,
+      "crc32_first4k": "0xB07F143B",
+      "crc32_whole": "0x4EAD225B",
+      "strings": {
+        "CMP 70HX": [
+          37480
+        ],
+        "CMP 70": [
+          37480
+        ],
+        "NVIDIA": [
+          21603,
+          27660,
+          37611,
+          57553,
+          57573
+        ]
+      },
+      "marker_strings": [
+        {
+          "off": "0x5463",
+          "text": "NVIDIA#"
+        },
+        {
+          "off": "0x6C0C",
+          "text": "NVIDIA Corp"
+        },
+        {
+          "off": "0x9267",
+          "text": "JCMP 70HX VGA BIOS "
+        },
+        {
+          "off": "0x92B9",
+          "text": "Version 94.04.5D.00.07 "
+        },
+        {
+          "off": "0x92D3",
+          "text": "Copyright (C) 1996-2021 NVIDIA Corp."
+        },
+        {
+          "off": "0xE0D1",
+          "text": "NVIDIA"
+        },
+        {
+          "off": "0xE0E5",
+          "text": "NVIDIA Corporation"
+        }
+      ]
+    },
+    {
+      "name": "GA104-etalon.rom",
+      "size": 999424,
+      "crc32_first4k": "0xB07F143B",
+      "crc32_whole": "0x4EAD225B",
+      "strings": {
+        "CMP 70HX": [
+          37480
+        ],
+        "CMP 70": [
+          37480
+        ],
+        "NVIDIA": [
+          21603,
+          27660,
+          37611,
+          57553,
+          57573
+        ]
+      },
+      "marker_strings": [
+        {
+          "off": "0x5463",
+          "text": "NVIDIA#"
+        },
+        {
+          "off": "0x6C0C",
+          "text": "NVIDIA Corp"
+        },
+        {
+          "off": "0x9267",
+          "text": "JCMP 70HX VGA BIOS "
+        },
+        {
+          "off": "0x92B9",
+          "text": "Version 94.04.5D.00.07 "
+        },
+        {
+          "off": "0x92D3",
+          "text": "Copyright (C) 1996-2021 NVIDIA Corp."
+        },
+        {
+          "off": "0xE0D1",
+          "text": "NVIDIA"
+        },
+        {
+          "off": "0xE0E5",
+          "text": "NVIDIA Corporation"
+        }
+      ]
+    },
+    {
+      "name": "Gigabyte.RTX3090.24576.210315_7.rom",
+      "size": 999424,
+      "crc32_first4k": "0x3D520149",
+      "crc32_whole": "0xFB8132DE",
+      "strings": {
+        "NVIDIA": [
+          21603,
+          27660,
+          37611,
+          57563,
+          57583
+        ]
+      },
+      "marker_strings": [
+        {
+          "off": "0x5463",
+          "text": "NVIDIA#"
+        },
+        {
+          "off": "0x6C0C",
+          "text": "NVIDIA Corp"
+        },
+        {
+          "off": "0x92D3",
+          "text": "Copyright (C) 1996-2020 NVIDIA Corp."
+        },
+        {
+          "off": "0xE0DB",
+          "text": "NVIDIA"
+        },
+        {
+          "off": "0xE0EF",
+          "text": "NVIDIA Corporation"
+        }
+      ]
+    },
+    {
+      "name": "NVIDIA.RTX3090.24576.210105_1.rom",
+      "size": 999424,
+      "crc32_first4k": "0x57CB2198",
+      "crc32_whole": "0xBE035E3C",
+      "strings": {
+        "NVIDIA": [
+          27688,
+          37611,
+          57563,
+          57583
+        ]
+      },
+      "marker_strings": [
+        {
+          "off": "0x6C28",
+          "text": "NVIDIA Corp"
+        },
+        {
+          "off": "0x92D3",
+          "text": "Copyright (C) 1996-2020 NVIDIA Corp."
+        },
+        {
+          "off": "0xE0DB",
+          "text": "NVIDIA"
+        },
+        {
+          "off": "0xE0EF",
+          "text": "NVIDIA Corporation"
+        }
+      ]
+    },
+    {
+      "name": "Palit.RTX3090.24576.210310_3.rom",
+      "size": 999424,
+      "crc32_first4k": "0x2770CA75",
+      "crc32_whole": "0x116D58BB",
+      "strings": {
+        "NVIDIA": [
+          21603,
+          27660,
+          37611,
+          57563,
+          57583
+        ]
+      },
+      "marker_strings": [
+        {
+          "off": "0x5463",
+          "text": "NVIDIA#"
+        },
+        {
+          "off": "0x6C0C",
+          "text": "NVIDIA Corp"
+        },
+        {
+          "off": "0x92D3",
+          "text": "Copyright (C) 1996-2020 NVIDIA Corp."
+        },
+        {
+          "off": "0xE0DB",
+          "text": "NVIDIA"
+        },
+        {
+          "off": "0xE0EF",
+          "text": "NVIDIA Corporation"
+        }
+      ]
+    }
+  ]
+}

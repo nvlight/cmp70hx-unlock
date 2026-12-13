@@ -9,6 +9,7 @@ kernel modules have initialized the card.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
 from pathlib import Path
 import platform
@@ -108,7 +109,7 @@ def main() -> int:
         fail(f"cannot allocate query handles: {exc}")
 
     results: dict[str, Any] = {
-        "format": 1,
+        "format": 2,
         "target": {
             "index": args.index, "bdf": bdf,
             "vendor_id": f"0x{vendor_id:04X}",
@@ -116,17 +117,100 @@ def main() -> int:
         },
         "tinygrad": {"head": head, "pinned": head == PINNED_TINYGRAD},
         "kernel": release.strip(),
+        "driver": (
+            Path("/proc/driver/nvidia/version").read_text(
+                encoding="utf-8", errors="replace").splitlines()[0]
+            if Path("/proc/driver/nvidia/version").is_file() else None
+        ),
         "queries": {},
         "errors": {},
     }
 
     def query(name: str, cmd: int, params: Any,
-              extract: Callable[[Any], Any]) -> None:
+              extract: Callable[[Any], Any], handle: int | None = None) -> None:
         try:
-            out = iface.rm_control(subdevice, cmd, params)
+            out = iface.rm_control(subdevice if handle is None else handle, cmd, params)
             results["queries"][name] = extract(out)
         except Exception as exc:
             results["errors"][name] = str(exc)
+
+    # GR_GET_INFO_V2 is a fixed-size, pointer-free control and therefore is
+    # preferable to the legacy GET_INFO ABI here.  Keep both the symbolic
+    # meaning and the raw index/data pair: future driver branches may change
+    # their interpretation, and an evidence file must remain auditable.
+    gr_info_indices = [
+        ("gpuCoreCount", "NV0080_CTRL_GR_INFO_INDEX_GPU_CORE_COUNT"),
+        ("rtCoreCount", "NV0080_CTRL_GR_INFO_INDEX_RT_CORE_COUNT"),
+        ("tensorCoreCount", "NV0080_CTRL_GR_INFO_INDEX_TENSOR_CORE_COUNT"),
+        ("maxGpcCount", "NV0080_CTRL_GR_INFO_INDEX_LITTER_NUM_GPCS"),
+        ("maxTpcPerGpc", "NV0080_CTRL_GR_INFO_INDEX_LITTER_NUM_TPC_PER_GPC"),
+        ("smPerTpc", "NV0080_CTRL_GR_INFO_INDEX_LITTER_NUM_SM_PER_TPC"),
+        ("gfxCapabilities", "NV0080_CTRL_GR_INFO_INDEX_GFX_CAPABILITIES"),
+    ]
+    try:
+        info_params = nv.NV0080_CTRL_GR_GET_INFO_V2_PARAMS(
+            grInfoListSize=len(gr_info_indices))
+        for i, (_, constant) in enumerate(gr_info_indices):
+            info_params.grInfoList[i].index = int(getattr(nv, constant))
+
+        def gr_info_v2(p: Any) -> dict[str, Any]:
+            decoded: dict[str, Any] = {}
+            raw = []
+            for i, (name, _) in enumerate(gr_info_indices):
+                entry = p.grInfoList[i]
+                index, data = int(entry.index), int(entry.data)
+                decoded[name] = data
+                raw.append({"index": hex32(index), "data": hex32(data)})
+            return {"decoded": decoded, "raw": raw}
+
+        query("gr_info_v2", nv.NV0080_CTRL_CMD_GR_GET_INFO_V2,
+              info_params, gr_info_v2, handle=nvdevice)
+    except (AttributeError, TypeError, ValueError) as exc:
+        results["errors"]["gr_info_v2"] = f"ABI unavailable: {exc}"
+
+    # The device class list needs a caller-owned buffer in this pinned ABI.
+    # Query its size first, then make a second read.  Raw class IDs are the
+    # evidence; no class name is guessed from an unrelated constant table.
+    try:
+        class_count = iface.rm_control(
+            nvdevice, nv.NV0080_CTRL_CMD_GPU_GET_CLASSLIST,
+            nv.NV0080_CTRL_GPU_GET_CLASSLIST_PARAMS(numClasses=0),
+        ).numClasses
+        if not 0 < int(class_count) <= 4096:
+            raise RuntimeError(f"implausible class count: {int(class_count)}")
+        class_buf = (ctypes.c_uint32 * int(class_count))()
+        class_params = nv.NV0080_CTRL_GPU_GET_CLASSLIST_PARAMS(
+            numClasses=int(class_count), classList=ctypes.addressof(class_buf))
+        class_out = iface.rm_control(
+            nvdevice, nv.NV0080_CTRL_CMD_GPU_GET_CLASSLIST, class_params)
+        count = min(int(class_out.numClasses), len(class_buf))
+        results["queries"]["class_list"] = {
+            "count": count,
+            "classes": [hex32(class_buf[i]) for i in range(count)],
+        }
+    except Exception as exc:
+        results["errors"]["class_list"] = str(exc)
+
+    def engine_aliases(engine_type: int) -> list[str]:
+        aliases = []
+        for name in dir(nv):
+            if not name.startswith("NV2080_ENGINE_TYPE_") or name.endswith("_SIZE"):
+                continue
+            value = getattr(nv, name)
+            if isinstance(value, int) and value == engine_type:
+                aliases.append(name.removeprefix("NV2080_ENGINE_TYPE_"))
+        return sorted(aliases)
+
+    query("engine_list", nv.NV2080_CTRL_CMD_GPU_GET_ENGINES_V2,
+          nv.NV2080_CTRL_GPU_GET_ENGINES_V2_PARAMS(),
+          lambda p: {
+              "count": min(int(p.engineCount), len(p.engineList)),
+              "engines": [
+                  {"type": hex32(p.engineList[i]),
+                   "aliases": engine_aliases(int(p.engineList[i]))}
+                  for i in range(min(int(p.engineCount), len(p.engineList)))
+              ],
+          })
 
     query("gpc_mask", nv.NV2080_CTRL_CMD_GR_GET_GPC_MASK,
           nv.NV2080_CTRL_GR_GET_GPC_MASK_PARAMS(),
@@ -184,17 +268,23 @@ def main() -> int:
     # failures remain visible in JSON but do not make a complete core census
     # fail.  ROP/ZCULL are useful ancillary facts, not part of the 15-TPC
     # acceptance criterion.
-    required = {"gpc_mask", "gfx_gpc_tpc", "global_sm_order"}
-    required.update(f"gpc{gpc}_tpc_mask" for gpc in range(GPC_COUNT))
-    missing = sorted(required - results["queries"].keys())
+    topology_required = {"gpc_mask", "gfx_gpc_tpc", "global_sm_order"}
+    topology_required.update(f"gpc{gpc}_tpc_mask" for gpc in range(GPC_COUNT))
+    inventory_required = {"gr_info_v2", "class_list", "engine_list"}
+    missing_topology = sorted(topology_required - results["queries"].keys())
+    missing_inventory = sorted(inventory_required - results["queries"].keys())
     results["verdict"] = {
-        "coreTopologyComplete": not missing,
-        "missingRequiredQueries": missing,
-        "optionalQueryErrors": sorted(results["errors"].keys()),
+        "coreTopologyComplete": not missing_topology,
+        "capabilityInventoryComplete": not missing_inventory,
+        "complete": not missing_topology and not missing_inventory,
+        "missingTopologyQueries": missing_topology,
+        "missingInventoryQueries": missing_inventory,
+        "optionalQueryErrors": sorted(
+            set(results["errors"]) - topology_required - inventory_required),
     }
 
     print(json.dumps(results, indent=2, sort_keys=True))
-    return 2 if missing else 0
+    return 2 if missing_topology or missing_inventory else 0
 
 
 if __name__ == "__main__":

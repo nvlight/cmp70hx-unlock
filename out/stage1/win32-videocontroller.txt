@@ -1,0 +1,140 @@
+
+
+Caption                      : NVIDIA GeForce RTX 3070 Ti
+Description                  : NVIDIA GeForce RTX 3070 Ti
+InstallDate                  : 
+Name                         : NVIDIA GeForce RTX 3070 Ti
+Status                       : OK
+Availability                 : 8
+ConfigManagerErrorCode       : 0
+ConfigManagerUserConfig      : False
+CreationClassName            : Win32_VideoController
+DeviceID                     : VideoController1
+ErrorCleared                 : 
+ErrorDescription             : 
+LastErrorCode                : 
+PNPDeviceID                  : PCI\VEN_10DE&DEV_248A&SUBSYS_248A10DE&REV_A1\4&1F822D9D&0&0008
+PowerManagementCapabilities  : 
+PowerManagementSupported     : 
+StatusInfo                   : 
+SystemCreationClassName      : Win32_ComputerSystem
+SystemName                   : NEXUSLITE-PC
+MaxNumberControlled          : 
+ProtocolSupported            : 
+TimeOfLastReset              : 
+AcceleratorCapabilities      : 
+CapabilityDescriptions       : 
+CurrentBitsPerPixel          : 
+CurrentHorizontalResolution  : 
+CurrentNumberOfColors        : 
+CurrentNumberOfColumns       : 
+CurrentNumberOfRows          : 
+CurrentRefreshRate           : 
+CurrentScanMode              : 
+CurrentVerticalResolution    : 
+MaxMemorySupported           : 
+MaxRefreshRate               : 
+MinRefreshRate               : 
+NumberOfVideoPages           : 
+VideoMemoryType              : 2
+VideoProcessor               : NVIDIA CMP 70HX
+NumberOfColorPlanes          : 
+VideoArchitecture            : 5
+VideoMode                    : 
+AdapterCompatibility         : NVIDIA
+AdapterDACType               : Integrated RAMDAC
+AdapterRAM                   : 4293918720
+ColorTableEntries            : 
+DeviceSpecificPens           : 
+DitherType                   : 
+DriverDate                   : 04.09.2026 3:00:00
+DriverVersion                : 32.0.16.1692
+ICMIntent                    : 
+ICMMethod                    : 
+InfFilename                  : oem11.inf
+InfSection                   : Section045
+InstalledDisplayDrivers      : C:\Windows\System32\DriverStore\FileRepository\nvaci.inf_amd64_a67dee097fad6b1e\nvldumdx
+                               .dll,C:\Windows\System32\DriverStore\FileRepository\nvaci.inf_amd64_a67dee097fad6b1e\nvl
+                               dumdx.dll,C:\Windows\System32\DriverStore\FileRepository\nvaci.inf_amd64_a67dee097fad6b1
+                               e\nvldumdx.dll,C:\Windows\System32\DriverStore\FileRepository\nvaci.inf_amd64_a67dee097f
+                               ad6b1e\nvldumdx.dll
+Monochrome                   : False
+ReservedSystemPaletteEntries : 
+SpecificationVersion         : 
+SystemPaletteEntries         : 
+VideoModeDescription         : 
+PSComputerName               : 
+CimClass                     : root/cimv2:Win32_VideoController
+CimInstanceProperties        : {Caption, Description, InstallDate, Name...}
+CimSystemProperties          : Microsoft.Management.Infrastructure.CimSystemProperties
+
+Caption                      : Intel(R) UHD Graphics 630
+Description                  : Intel(R) UHD Graphics 630
+InstallDate                  : 
+Name                         : Intel(R) UHD Graphics 630
+Status                       : OK
+Availability                 : 3
+ConfigManagerErrorCode       : 0
+ConfigManagerUserConfig      : False
+CreationClassName            : Win32_VideoController
+DeviceID                     : VideoController2
+ErrorCleared                 : 
+ErrorDescription             : 
+LastErrorCode                : 
+PNPDeviceID                  : PCI\VEN_8086&DEV_3E9B&SUBSYS_86941043&REV_00\3&11583659&0&10
+PowerManagementCapabilities  : 
+PowerManagementSupported     : 
+StatusInfo                   : 
+SystemCreationClassName      : Win32_ComputerSystem
+SystemName                   : NEXUSLITE-PC
+MaxNumberControlled          : 
+ProtocolSupported            : 
+TimeOfLastReset              : 
+AcceleratorCapabilities      : 
+CapabilityDescriptions       : 
+CurrentBitsPerPixel          : 32
+CurrentHorizontalResolution  : 1920
+CurrentNumberOfColors        : 4294967296
+CurrentNumberOfColumns       : 0
+CurrentNumberOfRows          : 0
+CurrentRefreshRate           : 59
+CurrentScanMode              : 4
+CurrentVerticalResolution    : 1080
+MaxMemorySupported           : 
+MaxRefreshRate               : 75
+MinRefreshRate               : 50
+NumberOfVideoPages           : 
+VideoMemoryType              : 2
+VideoProcessor               : Intel(R) UHD Graphics Family
+NumberOfColorPlanes          : 
+VideoArchitecture            : 5
+VideoMode                    : 
+AdapterCompatibility         : Intel Corporation
+AdapterDACType               : Internal
+AdapterRAM                   : 1073741824
+ColorTableEntries            : 
+DeviceSpecificPens           : 
+DitherType                   : 0
+DriverDate                   : 06.08.2021 3:00:00
+DriverVersion                : 30.0.100.9836
+ICMIntent                    : 
+ICMMethod                    : 
+InfFilename                  : oem0.inf
+InfSection                   : iCFL_w10_DS
+InstalledDisplayDrivers      : C:\Windows\System32\DriverStore\FileRepository\iigd_dch.inf_amd64_d1c21002ee587302\igdum
+                               dim64.dll,C:\Windows\System32\DriverStore\FileRepository\iigd_dch.inf_amd64_d1c21002ee58
+                               7302\igd10iumd64.dll,C:\Windows\System32\DriverStore\FileRepository\iigd_dch.inf_amd64_d
+                               1c21002ee587302\igd10iumd64.dll,C:\Windows\System32\DriverStore\FileRepository\iigd_dch.
+                               inf_amd64_d1c21002ee587302\igd12umd64.dll
+Monochrome                   : False
+ReservedSystemPaletteEntries : 
+SpecificationVersion         : 
+SystemPaletteEntries         : 
+VideoModeDescription         : Цвета: 1920 x 1080 x 4294967296
+PSComputerName               : 
+CimClass                     : root/cimv2:Win32_VideoController
+CimInstanceProperties        : {Caption, Description, InstallDate, Name...}
+CimSystemProperties          : Microsoft.Management.Infrastructure.CimSystemProperties
+
+
+

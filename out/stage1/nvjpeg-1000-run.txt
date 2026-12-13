@@ -1,0 +1,11 @@
+jpeg_components=3
+jpeg_subsampling=2
+jpeg_width=1024
+jpeg_height=1024
+nvjpeg_decode_ok=1
+nvjpeg_iters=1000
+nvjpeg_out_bytes=3145728
+nvjpeg_checksum=306176119
+nvjpeg_total_ms=1336.395
+nvjpeg_avg_ms=1.336
+nvjpeg_MPps=784.630

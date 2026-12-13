@@ -1,0 +1,33 @@
+adapter[0]=Intel(R) UHD Graphics 630 vendor=0x8086 device=0x3e9b ded=134217728
+adapter[1]=NVIDIA GeForce RTX 3070 Ti vendor=0x10de device=0x248a ded=8432771072
+d3d11_create_ok=1
+d3d11_feature_level=0xb100
+d3d11_clear_view=1
+d3d11_map_no_overwrite=1
+d3d11_constant_buffer_partial_update=1
+d3d12_create_ok=1
+d3d12_max_feature_level=0xc100
+d3d12_resource_binding_tier=3
+d3d12_tiled_resources_tier=3
+d3d12_roVs_supported=1
+d3d12_conservative_rasterization_tier=3
+d3d12_tile_based_renderer=0
+d3d12_uma=0
+d3d12_cache_coherent_uma=0
+d3d12_isolated_mmu=1
+d3d12_wave_ops=1
+d3d12_wave_lane_count_min=32
+d3d12_wave_lane_count_max=32
+d3d12_total_lane_count=3840
+d3d12_int64_shader_ops=1
+d3d12_native_16bit_shader_ops=1
+d3d12_msaa64kb_aligned_texture=1
+d3d12_shared_resource_compatibility_tier=2
+d3d12_render_pass_tier=0
+d3d12_raytracing_tier=10
+d3d12_srv_only_tiled_resource_tier3=1
+d3d12_variable_rate_shading_tier=2
+d3d12_shading_rate_image_tile_size=16
+d3d12_background_processing_supported=1
+d3d12_mesh_shader_tier=10
+d3d12_sampler_feedback_tier=90

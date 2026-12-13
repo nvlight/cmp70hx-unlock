@@ -41,12 +41,36 @@ E-A…E-P доказала работоспособность privileged writer 
 | Сборка | GCC | MD5 | Размер | Лог | Итог |
 |---|---|---|---:|---|---|
 | `GR_TOPOLOGY=1`, base `4c1b1c3` + pre-correction worktree | 12.5.0 | `3ACF4B3173270719994A7070F115AF7B` | 682496 | `usb-log-grtopo-r0.txt` | PASS, около 4 928 мс |
+| E0 `GR_TOPOLOGY=1` + `GRTOPO2`, source commit `3844b07` | 12.5.0 | `2408843EC6E5A97775D760C75728A55C` | 684544 | `usb-log-e0.txt` | PASS, 4 899 мс |
+| E1 dry `GR_TOPOLOGY_WRITE=1`, source commit `1d2aa94` | 12.5.0 | `85A12B1E4ECEFA667886E35F3211E082` | 685568 | `usb-log-e1-dry.txt` | PASS, 4 906 мс |
 
 `verify-log.ps1` подтвердил полный PRE/POST, два render-гейта, SS0/SS1,
 `GFX_SPEED_SELECT=0x4` и финальный `END`. PRE и POST совпали. Полезные низкие
 биты: `gpc_disable=0x3`; TPC status для GPC0..5 — `F,F,1,0,0,0`. Это даёт 15
 активных TPC и 30 SM. `ctrl_gpc=0`, все `ctrl_tpc=0`, все `reconf=0`, поэтому
 дополнительная runtime software-маска не обнаружена.
+
+E0 добавил `GRTOPO2`-строки и подтвердил ту же картину расширенным набором
+fuse/control-регистров: `FUSE_EN_SW_OVERRIDE=1`, `FUSE_DIS_SW_OVR=1`,
+`FUSE_OPT_GPC_DIS=0x3`, `FUSE_EN_PROGRAM=1`, `CTRL_OPT_GPC=0`,
+`STATUS_OPT_GPC=0x43`, все `CTRL_TPC=0`, все `RECONF=0`, `MIG=0`. PRE и POST
+побитово совпали. `FUSE_EN_PROGRAM=1` — причина, по которой запись в
+`0x00820350` нельзя делать вслепую: это не обычная runtime-маска.
+
+E1 dry-run завершился PASS с полным unlock; журнал содержит ровно один PRE и
+один `DRYRUN`, без `ARM` и `REFUSED`. `0x00820350` после прогона по-прежнему
+`0x3`, `STATUS_OPT_GPC=0x43`, SM не добавились. Armed-ветка существует в
+исходнике, но требует `CMP70HX_SPARE=1` и `CMP70HX_SPARE_CONFIRMED=1`; на
+единственной карте не запускалась. Подробный разбор:
+[`../docs/STAGE1-FUSE-SEMANTICS.md`](../docs/STAGE1-FUSE-SEMANTICS.md) и
+[`../docs/STAGE1-30SM-AUDIT.md`](../docs/STAGE1-30SM-AUDIT.md).
+
+SHA-256 журналов E0/E1 dry-run:
+
+```text
+82271D795264C19B706AF02BF436FA3AD579A4C891D84F79935000565F36E957  usb-log-e0.txt
+969ED9893FFB097D31BA80245F5A7C5A768C313B7AB7D1F2D15D9245B12F214B  usb-log-e1-dry.txt
+```
 
 В протестированной строке PTOP три подписи были неверны, хотя адреса и сырые
 значения корректны: `0x2243C` — FBPAS, `0x22454` — LTCS, `0x22470` —

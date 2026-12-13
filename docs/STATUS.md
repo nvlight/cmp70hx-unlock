@@ -1,6 +1,6 @@
 # Технический статус CMP 70HX Unlock
 
-Актуально на 2026-10-11. Это каноническая техническая сводка; подробная
+Актуально на 2026-12-13. Это каноническая техническая сводка; подробная
 хронология сохранена в [`history/`](history/README.md).
 
 ## Что работает
@@ -53,6 +53,47 @@ Read-only запрос native Linux NVIDIA RM выполнен и закрыл r
 текущий render охватывает весь доступный OTP-предел. Получение 48 SM потребует
 нового доказанного механизма обхода ранней fuse/OTP-тени, а не очистки обычной
 software-маски. Методика и доказательства: [`RM-TOPOLOGY.md`](RM-TOPOLOGY.md).
+
+Следующий read-only probe расширен `GR_GET_INFO_V2`, class list и engine
+enumeration для RT/Tensor/media census. Код подготовлен, но на целевом native
+Linux после изменения ещё не запускался. Старый topology JSON не превращается
+задним числом в capability-доказательство. Контракт повторных raster/API
+измерений зафиксирован в [`RENDER-PROBE.md`](RENDER-PROBE.md) как
+`render-probe-v1`; свежего полного отчёта пока нет.
+
+## Stage 1: read-only аудит (2026-12-13)
+
+Stage 1 не менял fuse/OTP, не прошивал USB и не выполнял перезагрузку.
+Проверены публичная семантика fuse-регистров и возможности текущего
+30-SM состояния.
+
+- Публичное дерево `open-gpu-kernel-modules` HEAD
+  `f6913565e860631c94879f463d0f3e0a7e7da9e2` (620.85.02) подтверждает только
+  read-only `NV_FUSE_STATUS_OPT_GPC=0x00820c1c` (GB10B) и публичное поле
+  `NV_FUSE_OPT_NVDEC_DISABLE=0x00820378` (GA100/TU102). Для `0x00820040`,
+  `0x00820078`, `0x00820084`, `0x00820350`, `0x0082081c` публичного
+  подтверждения нет; `dev_fuse.h` для GA104/GA10x отсутствует. Поэтому armed
+  E1 остаётся заблокированным: [`STAGE1-FUSE-SEMANTICS.md`](STAGE1-FUSE-SEMANTICS.md).
+- 30 SM = 15 TPC: GPC0/GPC1 выключены, в GPC2 выключен TPC0, GPC3..5 полные.
+  E1 потенциально даёт 46 SM; 48 SM требует ещё GPC2 TPC0, то есть
+  субтрактивного механизма вне E1.
+- D3D11: FL `11_1`, context создан. D3D12: FL `12_1`, DXR tier `1.0`,
+  mesh shader tier `1`, VRS tier `2`. Vulkan: RT pipeline/AS/maintenance1,
+  cooperative matrix, mesh shader; `VK_KHR_ray_query` и Vulkan video
+  extensions отсутствуют. D3D12 raster: 28 прогонов Cyberpunk 2077 на
+  616.92, 1920×1080 High, RT off, DLSS off, медиана `51.929 fps`.
+- CUDA: 30 SM, TF32 `20.2–20.4 TFLOPS`, sustained `20.30 TFLOPS` / 15.23 s,
+  FP32 FMA `~5.49 TFLOPS`, D2D copy `282.5 GB/s` учтённых байт (около
+  `565 GB/s` трафика), SM copy `284.0 GB/s`. Sustained: `130 W`, `38 °C`,
+  `1545/9501 MHz`, `P0`, без throttling.
+- NVENC/NVDEC недоступны (`OpenEncodeSessionEx failed: unsupported device`,
+  `Codec ... is not supported`). `nvJPEG` library декодирует 1024×1024 JPEG
+  со скоростью `784.6 MP/s`, но `nvidia-smi` JPEG utilization остаётся `0%`;
+  аппаратный NVJPG не подтверждён.
+- D3D11 raster, Vulkan raster, текущий DXR-workload и OptiX в Stage 1 не
+  запускались; полный `render-probe-v1` не заявляется. Детали:
+  [`STAGE1-30SM-AUDIT.md`](STAGE1-30SM-AUDIT.md),
+  [`../out/stage1/stage1-capabilities.json`](../out/stage1/stage1-capabilities.json).
 
 ## PCIe Gen2
 

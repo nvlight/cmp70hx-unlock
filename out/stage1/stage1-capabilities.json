@@ -1,0 +1,238 @@
+{
+  "format": "stage1-audit-v1",
+  "date": "2026-12-13",
+  "scope": "read-only: no MMIO/fuse/OTP writes, no USB flash, no reboot",
+  "target": {
+    "product_name": "NVIDIA CMP 70HX",
+    "pci_id": "10de:248a",
+    "subsystem_id": "248a:10de",
+    "revision": "a1",
+    "gpu_part_number": "248A-100-A1",
+    "board_id": "0x100",
+    "vbios": "94.04.5d.00.07",
+    "memory_mib": 8192,
+    "memory_bus_bits": 256,
+    "l2_bytes": 2097152,
+    "power_limit_w": 220,
+    "pcie": {
+      "link_gen_current": 1,
+      "link_gen_max": 2,
+      "link_width_current": 16,
+      "link_width_max": 16
+    },
+    "display": {
+      "device_type": "Render-Only Device",
+      "display_active": false,
+      "display_attached": false
+    }
+  },
+  "driver": {
+    "version": "616.92",
+    "cuda_umd": "13.4",
+    "dxdiag_file_version": "32.00.0016.1692",
+    "wddm": "2.7",
+    "ddi": "12",
+    "whql": false,
+    "dxdiag_card_name": "NVIDIA GeForce RTX 3070 Ti",
+    "dxdiag_chip_type": "NVIDIA CMP 70HX",
+    "code_43": false
+  },
+  "topology": {
+    "sm_count": 30,
+    "tpc_count": 15,
+    "cuda_cores": 3840,
+    "compute_capability": "8.6",
+    "gpc_mask": "0x3C",
+    "phys_gfx_gpc_mask": "0x3C",
+    "tpc_mask_per_gpc": ["0x0", "0x0", "0xE", "0xF", "0xF", "0xF"],
+    "layout": "GPC0/GPC1 disabled; GPC2 has TPC1..3; GPC3..5 have all 4 TPC; 3+4+4+4=15 TPC = 30 SM",
+    "rm_tpc_reconfig": "NV_ERR_NOT_SUPPORTED (86)",
+    "rm_phys_gpc_mask": "NV_ERR_INSUFFICIENT_PERMISSIONS (27)",
+    "unlock_math": {
+      "e1_gpc0_gpc1_adds_tpc": 8,
+      "e1_gpc0_gpc1_adds_sm": 16,
+      "e1_max_sm": 46,
+      "remaining_for_48_sm": "GPC2 TPC0 (1 TPC = 2 SM), subtractive mechanism, not addressed by E1"
+    }
+  },
+  "capabilities": {
+    "cuda": {
+      "status": "workloadCompleted",
+      "threads_per_sm": 1536,
+      "blocks_per_sm": 16,
+      "regs_per_sm": 65536,
+      "shared_per_sm": 102400,
+      "async_engine_count": 5,
+      "cooperative_launch": true,
+      "ecc": false
+    },
+    "tensor_tf32": {
+      "status": "workloadCompleted",
+      "tflops_range": [20.20, 20.44],
+      "sustained_tflops": 20.30,
+      "sustained_seconds": 15.23,
+      "sustained_iterations": 2250
+    },
+    "fp32_fma": {
+      "status": "workloadCompleted",
+      "gflops_range": [5493, 5495]
+    },
+    "d3d11": {
+      "status": "contextCreated",
+      "feature_level_raw": "0xb100",
+      "feature_level": "11_1",
+      "raster_workload": "not-run"
+    },
+    "d3d12": {
+      "status": "contextCreated",
+      "max_feature_level_raw": "0xc100",
+      "max_feature_level": "12_1",
+      "raytracing_tier_raw": 10,
+      "raytracing_tier": "DXR 1.0",
+      "raytracing_workload": "not-run",
+      "mesh_shader_tier_raw": 10,
+      "mesh_shader_tier": 1,
+      "vrs_tier": 2,
+      "sampler_feedback_tier_raw": 90,
+      "sampler_feedback_tier": "0.9",
+      "resource_binding_tier": 3,
+      "tiled_resources_tier": 3,
+      "conservative_rasterization_tier": 3,
+      "render_pass_tier": 0,
+      "total_lane_count": 3840
+    },
+    "d3d12_raster": {
+      "status": "workloadCompleted",
+      "workload": "Cyberpunk 2077",
+      "driver": "616.92",
+      "runs": 28,
+      "resolution": "1920x1080",
+      "texture_preset": "High",
+      "ray_tracing": false,
+      "dlss": false,
+      "frame_generation": false,
+      "median_average_fps": 51.929,
+      "latest_5_range_fps": [51.695, 52.060],
+      "outliers_fps": [8.858, 16.300, 8.882],
+      "note": "25 of 28 runs are 51.6-52.2 fps; three outliers are old/cold runs"
+    },
+    "vulkan": {
+      "status": "declared",
+      "device_name": "NVIDIA CMP 70HX",
+      "api_version": "1.4.351",
+      "driver": "616.92",
+      "extensions": [
+        "VK_KHR_acceleration_structure",
+        "VK_KHR_ray_tracing_pipeline",
+        "VK_KHR_ray_tracing_maintenance1",
+        "VK_KHR_cooperative_matrix",
+        "VK_EXT_mesh_shader"
+      ],
+      "ray_query": false,
+      "video_extensions": false,
+      "ray_tracing_properties": {
+        "maxRayRecursionDepth": 31,
+        "maxGeometryCount": 16777215,
+        "maxInstanceCount": 16777215,
+        "maxPrimitiveCount": 536870911,
+        "shaderGroupHandleSize": 32
+      },
+      "raster_workload": "not-run"
+    },
+    "optix": {
+      "status": "not-run",
+      "reason": "OptiX SDK/optix.h not installed"
+    },
+    "nvenc": {
+      "status": "unsupported",
+      "codecs": ["h264_nvenc", "hevc_nvenc", "av1_nvenc"],
+      "error": "OpenEncodeSessionEx failed: unsupported device (2): (no details); No capable devices found",
+      "output_written": false,
+      "software_encode_fallback_works": true
+    },
+    "nvdec": {
+      "status": "unsupported",
+      "codecs": ["h264_cuvid", "hevc_cuvid", "av1_cuvid", "mjpeg_cuvid"],
+      "error": "Codec <name> is not supported"
+    },
+    "nvjpeg": {
+      "status": "libraryWorks_engineUnconfirmed",
+      "input": "1024x1024 JPEG",
+      "output": "RGBI",
+      "checksum": 306176119,
+      "iterations": 1000,
+      "total_ms": 1336.395,
+      "avg_ms": 1.336,
+      "mpps": 784.630,
+      "jpeg_utilization_percent": 0,
+      "gpu_utilization_percent_range": [81, 87],
+      "power_w": 35.33,
+      "note": "nvJPEG library works via GPU; dedicated NVJPG engine is not confirmed by NVML JPEG counter"
+    }
+  },
+  "memory": {
+    "theoretical_gbps": 608.1,
+    "memcpy_d2d_gbps_counted": [281.84, 282.45],
+    "memcpy_d2d_effective_read_write_gbps": "about 563-565",
+    "sm_copy_gbps": [283.51, 284.01]
+  },
+  "power_thermal": {
+    "idle_w": 12.76,
+    "idle_temp_c": 27,
+    "idle_sm_mhz": 420,
+    "idle_mem_mhz": 405,
+    "sustained_power_median_w": 130.1,
+    "sustained_power_max_w": 131.0,
+    "sustained_temp_median_c": 36,
+    "sustained_temp_max_c": 38,
+    "sustained_sm_mhz": 1545,
+    "sustained_mem_mhz": 9501,
+    "sustained_gpu_util_percent": 100,
+    "sustained_mem_util_median_percent": 53,
+    "pstate": "P0",
+    "throttle": false
+  },
+  "fuse_semantics": {
+    "public_confirmed": [
+      "NV_FUSE_STATUS_OPT_GPC 0x00820c1c R--4R (GB10B, read-only status)",
+      "NV_FUSE_OPT_NVDEC_DISABLE 0x00820378 RW-4R (GA100/TU102; not read on this card)"
+    ],
+    "not_publicly_confirmed": [
+      "0x00820040 EN_SW_OVERRIDE",
+      "0x00820078 EN_PROGRAM",
+      "0x00820084 DIS_SW_OVR",
+      "0x00820350 OPT_GPC_DIS",
+      "0x0082081c CTRL_OPT_GPC",
+      "any GA104/GA10x dev_fuse.h"
+    ],
+    "public_head": "f6913565e860631c94879f463d0f3e0a7e7da9e2",
+    "public_version": "620.85.02",
+    "armed_e1": "blocked: no spare card, no public semantics for EN_PROGRAM/OPT_GPC_DIS, no proven software rollback"
+  },
+  "e1": {
+    "dry_run": "PASS",
+    "build_md5": "85A12B1E4ECEFA667886E35F3211E082",
+    "log": "out/usb-log-e1-dry.txt",
+    "mmio_write": false,
+    "armed": false
+  },
+  "limitations": [
+    "D3D11 raster workload not run",
+    "Vulkan raster workload not run",
+    "No current DXR workload on driver 616.92",
+    "OptiX not installed/not run",
+    "No media fuse census (0x00820378 not read)",
+    "No full render-probe-v1 acceptance"
+  ],
+  "evidence": {
+    "sha256_file": "out/stage1/EVIDENCE-SHA256.txt",
+    "rm_topology": "out/rm-topology-cmp70hx.json",
+    "d3d": "out/stage1/stage1_d3d-run.txt",
+    "vulkan": "out/stage1/vulkaninfo.txt",
+    "cyberpunk": "out/stage1/cyberpunk-cmp70hx.json",
+    "nvenc": "out/stage1/ffmpeg-media-tests.txt",
+    "nvdec": "out/stage1/ffmpeg-decode-tests.txt",
+    "nvjpeg": "out/stage1/nvjpeg-1000-run.txt",
+    "rom_scan": "out/stage1/rom-scan.json"
+  }
+}

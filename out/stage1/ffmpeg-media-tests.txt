@@ -1,0 +1,168 @@
+===== h264_nvenc_encode =====
+ffmpeg.exe : Input #0, lavfi, from 'testsrc2=size=1280x720:rate=30':
+строка:1 знак:409
++ ... Path $log -Append; & $ff -hide_banner -benchmark @ffargs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Input #0, lavfi...0x720:rate=30'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Video: wrapped_avframe, yuv420p, 1280x720 [SAR 1:1 DAR 16:9], 30 fps, 30 tbr, 30 tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (wrapped_avframe (native) -> h264 (h264_nvenc))
+Press [q] to stop, [?] for help
+[h264_nvenc @ 000001e9692bbf40] OpenEncodeSessionEx failed: unsupported device (2): (no details)
+[h264_nvenc @ 000001e9692bbf40] No capable devices found
+[vost#0:0/h264_nvenc @ 000001e9692bbc80] Error while opening encoder - maybe incorrect parameters such as bit_rate, rat
+e, width or height.
+Error while filtering: Generic error in an external library
+[out#0/mp4 @ 000001e9692ba740] Nothing was written into output file, because at least one of its streams received no pa
+ckets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0kB time=N/A bitrate=N/A speed=N/A    
+bench: maxrss=237060kB
+Conversion failed!
+EXIT=-542398533
+===== hevc_nvenc_encode =====
+ffmpeg.exe : Input #0, lavfi, from 'testsrc2=size=1280x720:rate=30':
+строка:1 знак:409
++ ... Path $log -Append; & $ff -hide_banner -benchmark @ffargs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Input #0, lavfi...0x720:rate=30'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Video: wrapped_avframe, yuv420p, 1280x720 [SAR 1:1 DAR 16:9], 30 fps, 30 tbr, 30 tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (wrapped_avframe (native) -> hevc (hevc_nvenc))
+Press [q] to stop, [?] for help
+[hevc_nvenc @ 0000025964eabf40] OpenEncodeSessionEx failed: unsupported device (2): (no details)
+[hevc_nvenc @ 0000025964eabf40] No capable devices found
+[vost#0:0/hevc_nvenc @ 0000025964eabc80] Error while opening encoder - maybe incorrect parameters such as bit_rate, rat
+e, width or height.
+Error while filtering: Generic error in an external library
+[out#0/mp4 @ 0000025964eaa740] Nothing was written into output file, because at least one of its streams received no pa
+ckets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0kB time=N/A bitrate=N/A speed=N/A    
+bench: maxrss=237132kB
+Conversion failed!
+EXIT=-542398533
+===== av1_nvenc_encode_probe =====
+ffmpeg.exe : Input #0, lavfi, from 'testsrc2=size=640x360:rate=30':
+строка:1 знак:409
++ ... Path $log -Append; & $ff -hide_banner -benchmark @ffargs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Input #0, lavfi...0x360:rate=30'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Video: wrapped_avframe, yuv420p, 640x360 [SAR 1:1 DAR 16:9], 30 fps, 30 tbr, 30 tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (wrapped_avframe (native) -> av1 (av1_nvenc))
+Press [q] to stop, [?] for help
+[av1_nvenc @ 00000236387e0980] OpenEncodeSessionEx failed: unsupported device (2): (no details)
+[av1_nvenc @ 00000236387e0980] No capable devices found
+[vost#0:0/av1_nvenc @ 00000236387df5c0] Error while opening encoder - maybe incorrect parameters such as bit_rate, rate
+, width or height.
+Error while filtering: Generic error in an external library
+[out#0/matroska @ 00000236387de740] Nothing was written into output file, because at least one of its streams received 
+no packets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0kB time=N/A bitrate=N/A speed=N/A    
+bench: maxrss=233772kB
+Conversion failed!
+EXIT=-542398533
+===== av1_sw_encode =====
+ffmpeg.exe : Input #0, lavfi, from 'testsrc2=size=640x360:rate=30':
+строка:1 знак:409
++ ... Path $log -Append; & $ff -hide_banner -benchmark @ffargs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Input #0, lavfi...0x360:rate=30'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Video: wrapped_avframe, yuv420p, 640x360 [SAR 1:1 DAR 16:9], 30 fps, 30 tbr, 30 tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (wrapped_avframe (native) -> av1 (libsvtav1))
+Press [q] to stop, [?] for help
+Svt[info]: -------------------------------------------
+Svt[info]: SVT [version]:	SVT-AV1 Encoder Lib v1.7.0-3-g2f003458
+Svt[info]: SVT [build]  :	GCC 13.2.0	 64 bit
+Svt[info]: LIB Build date: Nov  5 2023 14:07:04
+Svt[info]: -------------------------------------------
+Svt[info]: Number of logical cores available: 12
+Svt[info]: Number of PPCS 140
+Svt[info]: [asm level on system : up to avx2]
+Svt[info]: [asm level selected : up to avx2]
+Svt[info]: -------------------------------------------
+Svt[info]: SVT [config]: main profile	tier (auto)	level (auto)
+Svt[info]: SVT [config]: width / height / fps numerator / fps denominator 		: 640 / 360 / 30 / 1
+Svt[info]: SVT [config]: bit-depth / color format 					: 8 / YUV420
+Svt[info]: SVT [config]: preset / tune / pred struct 					: 10 / PSNR / random access
+Svt[info]: SVT [config]: gop size / mini-gop size / key-frame type 			: 161 / 32 / key frame
+Svt[info]: SVT [config]: BRC mode / rate factor 					: CRF / 40 
+Svt[info]: -------------------------------------------
+Output #0, matroska, to 'C:\Users\Administrator\Desktop\cmp70hx\exp-e0\out\stage1\media\test_av1.mkv':
+  Metadata:
+    encoder         : Lavf60.16.100
+  Stream #0:0: Video: av1 (AV01 / 0x31305641), yuv420p(progressive), 640x360 [SAR 1:1 DAR 16:9], q=2-31, 30 fps, 1k tbn
+    Metadata:
+      encoder         : Lavc60.31.102 libsvtav1
+frame=    0 fps=0.0 q=0.0 size=       0kB time=N/A bitrate=N/A speed=N/A    
+[out#0/matroska @ 000001e63b590bc0] video:63kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overh
+ead: 1.118724%
+frame=   30 fps=0.0 q=40.0 Lsize=      64kB time=00:00:00.96 bitrate= 542.3kbits/s speed=2.62x    
+bench: utime=0.938s stime=0.156s rtime=0.368s
+bench: maxrss=692736kB
+EXIT=0
+===== h264_cuvid_decode =====
+ffmpeg.exe : [mov,mp4,m4a,3gp,3g2,mj2 @ 000002081fe032c0] Format mov,mp4,m4a,3gp,3g2,mj2 detected only with low score o
+f 1, misdetection possible!
+строка:1 знак:409
++ ... Path $log -Append; & $ff -hide_banner -benchmark @ffargs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([mov,mp4,m4a,3g...ction possible!:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[mov,mp4,m4a,3gp,3g2,mj2 @ 000002081fe032c0] moov atom not found
+[in#0 @ 000002081fdeb4c0] Error opening input: Invalid data found when processing input
+Error opening input file C:\Users\Administrator\Desktop\cmp70hx\exp-e0\out\stage1\media\test_h264.mp4.
+Error opening input files: Invalid data found when processing input
+bench: maxrss=31532kB
+EXIT=-1094995529
+===== hevc_cuvid_decode =====
+ffmpeg.exe : [mov,mp4,m4a,3gp,3g2,mj2 @ 00000206dbc932c0] Format mov,mp4,m4a,3gp,3g2,mj2 detected only with low score o
+f 1, misdetection possible!
+строка:1 знак:409
++ ... Path $log -Append; & $ff -hide_banner -benchmark @ffargs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([mov,mp4,m4a,3g...ction possible!:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[mov,mp4,m4a,3gp,3g2,mj2 @ 00000206dbc932c0] moov atom not found
+[in#0 @ 00000206dbc7b4c0] Error opening input: Invalid data found when processing input
+Error opening input file C:\Users\Administrator\Desktop\cmp70hx\exp-e0\out\stage1\media\test_hevc.mp4.
+Error opening input files: Invalid data found when processing input
+bench: maxrss=31540kB
+EXIT=-1094995529
+===== av1_cuvid_decode =====
+ffmpeg.exe : [libdav1d @ 000002223f9fde40] libdav1d 1.3.0-11-g2179b30
+строка:1 знак:409
++ ... Path $log -Append; & $ff -hide_banner -benchmark @ffargs 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([libdav1d @ 000...3.0-11-g2179b30:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Input #0, matroska,webm, from 'C:\Users\Administrator\Desktop\cmp70hx\exp-e0\out\stage1\media\test_av1.mkv':
+  Metadata:
+    ENCODER         : Lavf60.16.100
+  Duration: 00:00:01.00, start: 0.000000, bitrate: 524 kb/s
+  Stream #0:0: Video: av1 (Main), yuv420p(tv, progressive), 640x360, SAR 1:1 DAR 16:9, 30 fps, 30 tbr, 1k tbn
+    Metadata:
+      ENCODER         : Lavc60.31.102 libsvtav1
+      DURATION        : 00:00:01.000000000
+[av1_cuvid @ 000002223fa00240] Codec av1_cuvid is not supported.
+[vist#0:0/av1 @ 000002223fa000c0] Error while opening decoder: Invalid argument
+[vost#0:0/wrapped_avframe @ 000002223fa04a80] Error initializing a simple filtergraph
+Error opening output file -.
+Error opening output files: Invalid argument
+bench: maxrss=230612kB
+EXIT=-22

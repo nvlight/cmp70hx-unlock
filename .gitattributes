@@ -1,0 +1,5 @@
+# Evidence logs keep byte-exact line endings so the SHA-256 values in
+# out/stage1/EVIDENCE-SHA256.txt remain reproducible across checkouts.
+out/stage1/** -text
+out/usb-log-e0.txt -text
+out/usb-log-e1-dry.txt -text

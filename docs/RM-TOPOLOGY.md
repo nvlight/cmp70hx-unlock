@@ -80,6 +80,10 @@ ROP/ZCULL сохраняют ошибки в JSON, но сами по себе �
 - TPC и TPC-reconfiguration mask для GPC0..5;
 - global SM order и число SM/TPC по мнению RM;
 - ROP info, ZCULL info и ZCULL mask для GPC0..5.
+- `GR_GET_INFO_V2`: CUDA/GPU, RT и Tensor core counts, максимальная геометрия
+  GPC/TPC/SM и raw graphics capabilities;
+- device class list и `GPU_GET_ENGINES_V2`, включая raw engine type и известные
+  RM aliases для GR/NVENC/NVDEC/NVJPG.
 
 Главный критерий: если `numGfxTpc=15`, все доступные по аппаратному снимку TPC
 уже входят в graphics, и текущий render полностью открыт в пределах OTP
@@ -90,6 +94,17 @@ floorsweep. Если значение меньше 15, остаётся отде
 JSON надо сохранить как доказательство вместе с версией драйвера и выводом
 `nvidia-smi`; без фактического native Linux прогона ветка RM остаётся
 непроверенной.
+
+Расширенные inventory-запросы являются обязательными для нового прогона.
+Старый сохранённый `rm-topology-cmp70hx.json` был получен до их добавления и
+остаётся достаточным только для уже закрытого вывода о 15 TPC/30 SM. Он не
+является доказательством RT/Tensor/media capabilities; для этого нужен свежий
+JSON и реальные workload-тесты по [`RENDER-PROBE.md`](RENDER-PROBE.md).
+
+Windows-аудит Stage 1 отдельно подтвердил 30 SM/15 TPC и измерил доступные
+CUDA/D3D/Vulkan/NVENC/NVDEC/NVJPG возможности; это не заменяет native RM
+inventory, но фиксирует текущий потолок и media-ограничения. См.
+[`STAGE1-30SM-AUDIT.md`](STAGE1-30SM-AUDIT.md).
 
 ## Результат 2026-10-11
 
