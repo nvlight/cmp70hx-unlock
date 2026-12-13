@@ -20,25 +20,182 @@ LBA 4 000 000. Поэтому он доступен даже после сбое
 
 ### GR topology census
 
-Сборка с `GR_TOPOLOGY=1` добавляет read-only формат `GRTOPOFMT 1`. Она
-обязана содержать два полных блока:
+Сборка с `GR_TOPOLOGY=1` добавляет read-only формат `GRTOPOFMT 2`
+(до 2026-12-13 — `1`). Она обязана содержать два полных блока:
 
 ```text
 GRTOPO BEGIN PRE read-only
 GRTOPO PRE FUSE ...
 GRTOPO PRE EFFECTIVE ...
+GRTOPO2 PRE FUSECTL ...
+GRTOPO2 PRE GATES ...
 GRTOPO PRE PTOP ...
 GRTOPO PRE GPC0 ...
+GRTOPO2 PRE GPC0 ...
 ...
 GRTOPO PRE GPC5 ...
+GRTOPO2 PRE GPC5 ...
+GRTOPO2 PRE BANKS ...
+GRTOPO2 PRE BANKSB ...
+GRTOPO2 PRE MEDIA ...
+GRTOPO2 PRE MEMFLR ...
+GRTOPO2 PRE MEMFLR2 ...
 GRTOPO PRE CORR ...
 GRTOPO END PRE
 ```
 
 Второй блок имеет стадию `POST` и снимается перед финальным FLR. Наличие
-`GRTOPOFMT 1` делает оба блока обязательными для `verify-log.ps1`; в обычном
-release-логе без формата проверка остаётся необязательной. Эти строки
-доказывают только прочитанные значения MMIO, но не исправность скрытых блоков.
+`GRTOPOFMT 1` или `2` делает оба блока обязательными для `verify-log.ps1`;
+формат `2` дополнительно требует ровно по одному `FUSECTL/GATES/BANKS/
+BANKSB/MEDIA/MEMFLR/MEMFLR2` и шесть строк `GRTOPO2 ... GPCn` на стадию.
+В обычном release-логе без формата проверка остаётся необязательной.
+Эти строки доказывают только прочитанные значения MMIO, но не исправность
+скрытых блоков.
+
+Строки `GRTOPO2` (census v2, SM48 Phase 1):
+
+- `FUSECTL` — fuse-контроллер: `ctrl` (`0x820000`), `iff` (`0x820050`
+  IFF_RECORD), `dbg` (`0x820060`), `crc` (`0x820070`), `enprog`
+  (`0x820078`), `disprog` (`0x82007C`);
+- `GATES` — `featovrdis` (`0x8203F0`), кандидаты SBFE `sbfe_a`
+  (`0x820314`, адрес GA102) и `sbfe_b` (`0x821108`, адрес GA100), PLM
+  `plmwd/plmctrl/plmopt` (`0x8200F4/F8/FC`);
+- `GPCn` — `opt_tpc` (`0x820760+4n`, сырой OPT_TPC_DISABLE), `reconf_fused`
+  (`0x820788+4n`), `tpcdef_cand` и `cp_tpc` (адресные таблицы-кандидаты
+  из GA100-литературы, **на GA104 не верифицированы** — сырые значения
+  для корреляции со STATUS в том же снимке), `pes_stat` (`0x820DBC+4n`);
+- `BANKS/BANKSB` — сырые банки `0x8203A0..` / `0x8205C0..` (8 слов),
+  `gpc_cp` (`0x82022C`);
+- `MEDIA` — статусы NVDEC/NVENC/NVJPG/display и OPT-disable слова media;
+- `MEMFLR/MEMFLR2` — disable/defective/status триплеты FBP, FBPA, FBIO.
+
+Поле fmt-1 `reconf=` в строке `GRTOPO ... GPCn` читает банк `0x820A40`;
+по GA100-литературе это OVR-остров отмены RECONFIG, а не fused RECONFIG
+(для него в fmt-2 есть отдельное поле `reconf_fused`). Имя fmt-1 поля
+сохранено ради совместимости формата.
+
+### SM48 volatile probe (Phase 2a)
+
+Сборка `SM48_PROBE=1` (цель `unlock_sm48probe.efi`, только вместе с
+census) выполняет не более одной волатильной записи сразу перед
+POST-снимком и финальным FLR. Рука 2a (host MMIO) показала дроп записи
+(`usb-log-sm48-probe-r0.txt`: `HOSTWR res=UNCHANGED`); текущая рука —
+SEC2/V67 payload. Маркеры:
+
+```text
+SM48PROBE BEGIN v67-write gpc2_tpc0 raw=... status=... gpc_disable=...
+SM48PROBE V67WR raw_rb=... status=... res=CLEARED|UNCHANGED
+SM48PROBE HOSTWR raw_rb=... status=... res=CLEARED|UNCHANGED
+SM48PROBE REFUSED precondition raw=... status=... gpc_disable=...
+```
+
+`REFUSED` означает, что interlock не увидел точных census-значений
+(`raw=1, status=0x31, gpc_disable=3`) и запись не выполнялась.
+`HOSTWR` — readback сразу после записи и до FLR: `res=CLEARED`, только
+если STATUS GPC2 стал `0x30`. `verify-log.ps1` при наличии `BEGIN`
+требует ровно один исходный маркер. Переживание записи через FLR из
+UEFI-лога не доказывается: вердикт — число SM в Windows после загрузки
+(32 вместо 30). В релизной сборке маркеров нет.
+
+### Read-only fuse-row dump (SM48 Phase 4 prep)
+
+Сборка `FUSEROWS=1` (цель `unlock_fuserows.efi`, только вместе с
+census) после PRE-снимка читает все 768 fuse-строк командой `CMD_READ`
+контроллера (`0x820004`/`0x820000`/`0x820008`), дважды, со сверкой
+в загрузчике; `FUSEADDR` восстанавливается в исходное значение.
+Команды записи/программирования не выдаются. Формат:
+
+```text
+FUSEROWS1 BEGIN rows=768 addr0=... ctrl0=...
+FUSEROWS1 row=0x000 val=...
+...
+FUSEROWS1 END verify_mismatch=0 restore_ok=1
+```
+
+При наличии `BEGIN` проверяющий требует ровно один `END` с
+`verify_mismatch=0 restore_ok=1`, 768 уникальных строк и отсутствие
+`ABORT`. Строки `row=` в сводку `read-log.ps1` намеренно не включены
+(768 строк затопили бы ключевые строки); для разбора дамп берётся
+из тела лога.
+
+### SW-IFF host-path test (SM48 Phase 4 prep)
+
+Сборка `SWIFFTEST=1` (цель `unlock_swifftest.efi`, только вместе с
+census) перед POST-снимком выполняет одну последовательность записи
+overlay-слота SW-IFF с хоста (`IFF_RECORD` временно расширен на 4 строки
+вниз, слот 514 = `WRITE_DW 0x820040`), читает слот обратно `CMD_READ`
+и **восстанавливает** `IFF_RECORD`/`FUSEADDR` до финального FLR —
+replay тестовой записи не происходит. Маркеры:
+
+```text
+SWIFF1 BEGIN host-slot518m4 iff=... ensw=... addr0=... swf=... plmwd=...
+SWIFF1 HOST slot=514 want=... got=... iff_rb=... idle=... res=LANDED|DROPPED
+SWIFF1 RESTORE iff_rb=... addr_rb=... ok=1
+SWIFF1 REFUSED precondition iff=...
+```
+
+`verify-log.ps1` при наличии `BEGIN` требует ровно один исход
+(`HOST` или `REFUSED`) и `RESTORE ok=1`; `LANDED/DROPPED` — данные
+опыта, не pass/fail приёмки. Интерпретация дампа строк и IFF-потока —
+[`SM48-RESEARCH.md`](SM48-RESEARCH.md).
+
+### SW-IFF arm (SM48 Phase 4)
+
+Сборка `SWIFFARM=1` (цель `unlock_swiffarm.efi`, только вместе с
+census) перед POST-снимком заполняет 62 overlay-слота SW-IFF
+interleaved-выстрелами bendy2-payload (предпропатченный выстрел №1
+пишет `FUSEWDATA`, хост ставит `FUSEADDR`, выстрел №2 без FLR коммитит;
+окно расширено до слотов). Финальный FLR загрузчика переигрывает
+поток. Маркеры interleaved-формы:
+
+```text
+SWIFFARM BEGIN arm63 iff=... ensw=... raw=... status=... gpc_disable=...
+SWIFFARM WITNESS wit=... res=LANDED|DROPPED
+SWIFFARM EXT iff_rb=0x023F01C7 res=ARMED|DROPPED
+SWIFFARM SLOT i=<0..62> slot=<455..517> ok=1 swf=... addr=...
+SWIFFARM ARMED slots=63
+SWIFFARM ABORTED precondition|witness|ext|slot=...
+```
+
+`verify-log.ps1` при наличии `BEGIN` требует: `ARMED` требует
+`WITNESS` (любой res), `EXT res=ARMED`, ровно 62 или 63 `SLOT ok`
+(форма по числу) и ноль `ABORTED`; один `ABORTED` без `ARMED` —
+штатно завершённый отрицательный опыт (приёмка лога проходит,
+arm — нет). Старая falcgen-форма (`SWITCH`/`wit=` в SLOT, прогон
+arm-r0) верификатором по-прежнему распознаётся. Эффект replay
+(32 SM) из UEFI-лога не следует: вердикт — число SM в Windows
+после загрузки. Прогон длинный (~65 FLR-цикла, 2–3 минуты) —
+прерывать нельзя.
+
+### SW-IFF interleaved test v2 (SM48 Phase 4)
+
+Сборка `SWIFF2=1` (цель `unlock_swiff2.efi`, только вместе с census)
+пробует собрать один swwr из шагов без FLR между ними: выстрел
+bendy2-payload пишет `FUSEWDATA`, затем хост пишет `FUSEADDR` и
+`IFF_SW_FUSING=1`; слот читается обратно при стоковом и расширенном
+окне, окно восстанавливается третьим выстрелом. Маркеры:
+
+```text
+SWIFF2 BEGIN interleave iff=... addr0=...
+SWIFF2 SLOT slot=514 want=0x0820043d got=... iff_rb=... swf_rb=... res=REPLAY
+SWIFF2 REPLAY window=514-515 final-flr
+SWIFF2 REFUSED precondition iff=...
+```
+
+Мини-replay форма (r5): окно ровно 514..515, слоты
+`WRITE_DW 0x820040` + `0`; финальный FLR загрузчика переигрывает их,
+вердикт — `EN_SW_OVERRIDE` в Windows через ssdiag (0 = слоты легли и
+replay исполнился; 1 = нет). Старая форма r0–r4 (`got_stockwin`/
+`got_extwin`/`RESTORE`) верификатором по-прежнему распознаётся.
+Порядок шагов (r0 дал `DROPPED` при рабочем выстреле `IFF_RECORD`:
+окно было расширено после записи слота, индекс слота ушёл в минус):
+сначала выстрел расширения окна, затем `FUSEWDATA`, затем host
+`FUSEADDR`+`IFF_SW_FUSING` без FLR между ними.
+
+`verify-log.ps1` требует ровно один `SLOT` или `REFUSED` и
+`RESTORE ok=1`. Третий выстрел внутри себя делает FLR при уже
+расширенном окне — если загрузка повиснет после строки `SLOT`,
+лечение — полное обесточивание (overlay и `IFF_RECORD` волатильны).
 
 ### Read-only ReBAR probe
 

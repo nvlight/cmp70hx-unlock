@@ -58,7 +58,27 @@ param(
 
     # Flash unlock_rebar_probe.efi, the explicitly built read-only ReBAR/XVE
     # census. This never acknowledges or replaces the release anchor.
-    [switch]$RebarProbe
+    [switch]$RebarProbe,
+
+    # Flash unlock_sm48probe.efi, the SM48 Phase 2 volatile probe build
+    # (census + one host-MMIO shadow write, GPC2.TPC0). Writes no fuse rows.
+    [switch]$SM48Probe,
+
+    # Flash unlock_fuserows.efi, the read-only fuse-row dump build
+    # (SM48 Phase 4 prep; CMD_READ only, no programming commands).
+    [switch]$FuserowsProbe,
+
+    # Flash unlock_swifftest.efi, the SW-IFF host overlay-slot test build
+    # (SM48 Phase 4 prep; one volatile slot write, window restored).
+    [switch]$SwiffTest,
+
+    # Flash unlock_swiffarm.efi, the SW-IFF arm build (SM48 Phase 4:62
+    # overlay slots via falcgen shots + window switch; replay at FLR).
+    [switch]$SwiffArm,
+
+    # Flash unlock_swiff2.efi, the SW-IFF interleaved swwr test build
+    # (SM48 Phase 4 v2: V67 FUSEWDATA + host commit, one slot).
+    [switch]$Swiff2Probe
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,12 +87,13 @@ $root   = Split-Path -Parent $PSScriptRoot
 $outDir = $PSScriptRoot              # this script lives in out\
 $srcDir = Join-Path $root 'src'
 
-if ($TopologyProbe -and $RebarProbe) {
-    throw '-TopologyProbe and -RebarProbe are mutually exclusive.'
+$diagCount = @($TopologyProbe, $RebarProbe, $SM48Probe, $FuserowsProbe, $SwiffTest, $SwiffArm, $Swiff2Probe | Where-Object { $_ }).Count
+if ($diagCount -gt 1) {
+    throw '-TopologyProbe, -RebarProbe, -SM48Probe, -FuserowsProbe, -SwiffTest, -SwiffArm and -Swiff2Probe are mutually exclusive.'
 }
-$diagProbe = $TopologyProbe -or $RebarProbe
-$srcName = if ($TopologyProbe) { 'unlock_grtopo.efi' } elseif ($RebarProbe) { 'unlock_rebar_probe.efi' } else { 'unlock_v3r.efi' }
-$outName = if ($TopologyProbe) { 'unlock_grtopo_CMP70HX.efi' } elseif ($RebarProbe) { 'unlock_rebar_probe_CMP70HX.efi' } else { 'unlock_v3r_CMP70HX.efi' }
+$diagProbe = $TopologyProbe -or $RebarProbe -or $SM48Probe -or $FuserowsProbe -or $SwiffTest -or $SwiffArm -or $Swiff2Probe
+$srcName = if ($TopologyProbe) { 'unlock_grtopo.efi' } elseif ($RebarProbe) { 'unlock_rebar_probe.efi' } elseif ($SM48Probe) { 'unlock_sm48probe.efi' } elseif ($FuserowsProbe) { 'unlock_fuserows.efi' } elseif ($SwiffTest) { 'unlock_swifftest.efi' } elseif ($SwiffArm) { 'unlock_swiffarm.efi' } elseif ($Swiff2Probe) { 'unlock_swiff2.efi' } else { 'unlock_v3r.efi' }
+$outName = if ($TopologyProbe) { 'unlock_grtopo_CMP70HX.efi' } elseif ($RebarProbe) { 'unlock_rebar_probe_CMP70HX.efi' } elseif ($SM48Probe) { 'unlock_sm48probe_CMP70HX.efi' } elseif ($FuserowsProbe) { 'unlock_fuserows_CMP70HX.efi' } elseif ($SwiffTest) { 'unlock_swifftest_CMP70HX.efi' } elseif ($SwiffArm) { 'unlock_swiffarm_CMP70HX.efi' } elseif ($Swiff2Probe) { 'unlock_swiff2_CMP70HX.efi' } else { 'unlock_v3r_CMP70HX.efi' }
 $srcEfi = Join-Path $srcDir $srcName
 $outEfi = Join-Path $outDir $outName
 $gspRef = Join-Path $outDir 'gsp_ga10x.bin'
@@ -128,9 +149,48 @@ $REQUIRED = @(
     # на железе ничего не доказывает.
     @{ name = 'canary';    text = 'G2RCC'            }
 )
-if ($TopologyProbe) {
+if ($Swiff2Probe) {
     $REQUIRED += @(
-        @{ name = 'gtfmt';  text = 'GRTOPOFMT 1'               },
+        @{ name = 'sw2beg'; text = 'SWIFF2 BEGIN interleave' },
+        @{ name = 'sw2slot'; text = 'SWIFF2 SLOT slot=514'   },
+        @{ name = 'sw2res'; text = 'SWIFF2 REPLAY window=514-515'  }
+    )
+}
+if ($SwiffArm) {
+    $REQUIRED += @(
+        @{ name = 'swarmbeg'; text = 'SWIFFARM BEGIN arm'              },
+        @{ name = 'swarmwit'; text = 'SWIFFARM WITNESS wit='           },
+        @{ name = 'swarmext'; text = 'SWIFFARM EXT iff_rb='            },
+        @{ name = 'swarmslot'; text = 'SWIFFARM SLOT i='               },
+        @{ name = 'swarmarmed'; text = 'SWIFFARM ARMED slots='         }
+    )
+}
+if ($SwiffTest) {
+    $REQUIRED += @(
+        @{ name = 'swbeg'; text = 'SWIFF1 BEGIN host-slot518m4' },
+        @{ name = 'swhost'; text = 'SWIFF1 HOST slot=514 want='  },
+        @{ name = 'swres'; text = 'SWIFF1 RESTORE iff_rb='       }
+    )
+}
+if ($FuserowsProbe) {
+    $REQUIRED += @(
+        @{ name = 'frbeg'; text = 'FUSEROWS1 BEGIN rows=' },
+        @{ name = 'frrow'; text = 'FUSEROWS1 row=0x'     },
+        @{ name = 'frend'; text = 'FUSEROWS1 END verify_mismatch=' }
+    )
+}
+if ($SM48Probe) {
+    $REQUIRED += @(
+        @{ name = 'sm48beg'; text = 'SM48PROBE BEGIN v67-write gpc2_tpc0' },
+        @{ name = 'sm48wr';  text = 'SM48PROBE V67WR raw_rb'              },
+        @{ name = 'sm48ref'; text = 'SM48PROBE REFUSED precondition'       }
+    )
+}
+if ($TopologyProbe -or $SM48Probe -or $FuserowsProbe -or $SwiffTest -or $SwiffArm -or $Swiff2Probe) {
+    $REQUIRED += @(
+        @{ name = 'gtfmt';  text = 'GRTOPOFMT 2'               },
+        @{ name = 'gt2fusectl'; text = 'GRTOPO2 %s FUSECTL'     },
+        @{ name = 'gt2gpc'; text = 'GRTOPO2 %s GPC%u opt_tpc'   },
         @{ name = 'gtbeg';  text = 'GRTOPO BEGIN %s read-only' },
         @{ name = 'gtfuse'; text = 'GRTOPO %s FUSE'            },
         @{ name = 'gtgpc';  text = 'GRTOPO %s GPC%u'           },
@@ -267,7 +327,7 @@ if ($diagProbe) {
     if ($outMd5 -eq $REF_MD5) {
         Die "diagnostic probe unexpectedly equals the release md5; diagnostic code is missing."
     }
-    Good $(if ($TopologyProbe) { "explicit read-only topology experiment selected" } else { "explicit read-only ReBAR experiment selected" })
+    Good $(if ($TopologyProbe) { "explicit read-only topology experiment selected" } elseif ($SM48Probe) { "explicit SM48 volatile probe experiment selected" } elseif ($FuserowsProbe) { "explicit read-only fuse-row dump experiment selected" } elseif ($SwiffTest) { "explicit SW-IFF host-path test experiment selected" } elseif ($SwiffArm) { "explicit SW-IFF arm experiment selected (volatile, replay at FLR)" } elseif ($Swiff2Probe) { "explicit SW-IFF interleaved test selected" } else { "explicit read-only ReBAR experiment selected" })
     Good "release rollback remains $REF_MD5 at git tag $ROLLBACK_TAG"
 } elseif ($outMd5 -eq $REF_MD5) {
     Good "matches $REF_MD5, verified on hardware twice"
@@ -373,12 +433,43 @@ Write-Host "    3. out\pull-log.ps1 -Tag <name>" -ForegroundColor Yellow
 Write-Host ""
 Write-Host "  The change is NOT tested until that log comes back and shows" -ForegroundColor Yellow
 Write-Host "  'G2GFX ... GFX_SPEED_SELECT=0x00000004 SET'." -ForegroundColor Yellow
-if ($TopologyProbe) {
+if ($SwiffTest) {
+    Write-Host ""
+    Write-Host "  SW-IFF test acceptance additionally requires:" -ForegroundColor Yellow
+    Write-Host "    exactly one SWIFF1 HOST line and SWIFF1 RESTORE ok=1" -ForegroundColor Yellow
+    Write-Host "  out\verify-log.ps1 checks the test lines strictly." -ForegroundColor Yellow
+}
+if ($SwiffArm) {
+    Write-Host ""
+    Write-Host "  SW-IFF arm acceptance additionally requires:" -ForegroundColor Yellow
+    Write-Host "    SWIFFARM BEGIN, WITNESS (any), EXT res=ARMED, SLOT ok x63, ARMED slots=63" -ForegroundColor Yellow
+    Write-Host "  Replay outcome (32 SM?) is judged in Windows after boot." -ForegroundColor Yellow
+    Write-Host "  NOTE: this boot takes ~2-3 minutes (62 FLR cycles). Do not interrupt." -ForegroundColor Yellow
+}
+if ($Swiff2Probe) {
+    Write-Host ""
+    Write-Host "  SW-IFF v2 test acceptance additionally requires:" -ForegroundColor Yellow
+    Write-Host "    exactly one SWIFF2 SLOT line and SWIFF2 RESTORE ok=1" -ForegroundColor Yellow
+    Write-Host "  NOTE: if the boot wedges after the SLOT line, power-cycle (volatile)." -ForegroundColor Yellow
+}
+if ($TopologyProbe -or $SM48Probe -or $FuserowsProbe -or $SwiffTest -or $SwiffArm -or $Swiff2Probe) {
     Write-Host ""
     Write-Host "  Topology census acceptance additionally requires:" -ForegroundColor Yellow
     Write-Host "    GRTOPO BEGIN/END PRE with exactly GPC0..5" -ForegroundColor Yellow
     Write-Host "    GRTOPO BEGIN/END POST with exactly GPC0..5" -ForegroundColor Yellow
     Write-Host "  out\verify-log.ps1 checks both blocks strictly." -ForegroundColor Yellow
+}
+if ($FuserowsProbe) {
+    Write-Host ""
+    Write-Host "  Fuse-row acceptance additionally requires:" -ForegroundColor Yellow
+    Write-Host "    FUSEROWS1 BEGIN..END with 768 unique rows and verify_mismatch=0" -ForegroundColor Yellow
+    Write-Host "  out\verify-log.ps1 checks the dump strictly." -ForegroundColor Yellow
+}
+if ($SM48Probe) {
+    Write-Host ""
+    Write-Host "  SM48 probe acceptance additionally requires:" -ForegroundColor Yellow
+    Write-Host "    exactly one SM48PROBE line (HOSTWR with res= or REFUSED)" -ForegroundColor Yellow
+    Write-Host "  Post-FLR persistence is judged in Windows (SM count), not here." -ForegroundColor Yellow
 } elseif ($RebarProbe) {
     Write-Host ""
     Write-Host "  ReBAR census acceptance additionally requires:" -ForegroundColor Yellow

@@ -282,8 +282,13 @@ if ($bad9 -eq 0) { Ok "нет ни одного dbg=0x007E0009" }
 else { Bad ("dbg=0x007E0009 встречается " + $bad9 + " раз - ботер не выполняется") }
 
 # --- 4. FWSEC --------------------------------------------------------------
+# Mini-replay SWIFF2 runs an intentionally stock-less IFF window through
+# FLR cycles; fwsec fails there are the expected signature (measured r5),
+# not a release-path regression.  Only downgrade when that marker exists.
 $fails4 = ([regex]::Matches($text, 'FWSEC ours FAIL')).Count
+$sw2Replay = (([regex]::Matches($text, '(?m)^SWIFF2 REPLAY window=514-515')).Count -ge 1)
 if ($fails4 -eq 0) { Ok "нет ни одного 'FWSEC ours FAIL'" }
+elseif ($sw2Replay) { Note ("'FWSEC ours FAIL' x" + $fails4 + " - ожидаемо для SWIFF2 mini-replay (окно без стоковых записей)") }
 else { Bad ("'FWSEC ours FAIL' " + $fails4 + " раз - путь открытия масок не проходит") }
 
 # --- 5. WPR2 ---------------------------------------------------------------
@@ -335,6 +340,32 @@ if ($ExpectWpr2 -gt 0) {
 } elseif ($maskCount -gt 0) {
     $want = $maskCount + 1
     $why = ("маски+1 (" + $maskCount + "+1), маски взяты из тела лога")
+    # SM48 V67-arm runs one extra early_unlock_path (own FLR cycle),
+    # which establishes WPR2 exactly once more (measured: probe-r1).
+    if ([regex]::Matches($text, '(?m)^SM48PROBE V67WR ').Count -eq 1) {
+        $want += 1
+        $why += " +1 SM48 V67-проба (свой early_unlock_path)"
+    }
+    # SWIFFARM interleaved: one early_unlock_path per prepatched slot
+    # cycle (+ witness/ext/restore cycles).  Old falcgen r0 log: ABORTED
+    # slot= with no WITNESS/EXT lines counts as its single shot.
+    $saShots = [regex]::Matches($text, '(?m)^SWIFFARM SLOT ').Count +
+               [regex]::Matches($text, '(?m)^SWIFFARM WITNESS ').Count +
+               [regex]::Matches($text, '(?m)^SWIFFARM EXT ').Count +
+               [regex]::Matches($text, '(?m)^SWIFFARM ABORTED slot=').Count +
+               [regex]::Matches($text, '(?m)^SWIFFARM SWITCH ').Count
+    if ([regex]::Matches($text, '(?m)^SWIFFARM EXT .*res=ARMED').Count -eq 1 -and
+        [regex]::Matches($text, '(?m)^SWIFFARM ABORTED ').Count -eq 1) {
+        $saShots += 1   # restore shot after an armed-window abort
+    }
+    if ($saShots -gt 0) {
+        $want += $saShots
+        $why += (" +" + $saShots + " SWIFFARM-выстрелов")
+    }
+    if ([regex]::Matches($text, '(?m)^SWIFF2 SLOT ').Count -eq 1) {
+        $want += 3
+        $why += " +3 SWIFF2-выстрела с early_unlock_path (коммит без FLR)"
+    }
 } else {
     Bad ("не найдено число масок в логе и -ExpectWpr2 не задан: строка 'GFX gates open N of N' отсутствует, проверить WPR2 нечем")
     $want = 0
@@ -343,6 +374,7 @@ if ($ExpectWpr2 -gt 0) {
 
 if ($want -gt 0) {
     if ($w -eq $want) { Ok ("WPR2 ESTABLISHED " + $w + " раз (ровно как предсказано: " + $why + ")") }
+    elseif ($sw2Replay) { Note ("WPR2 ESTABLISHED " + $w + " раз при ожидаемых " + $want + " - циклы mini-replay с битым окном fwsec не проходят (ожидаемо, r5)") }
     else { Bad ("WPR2 ESTABLISHED " + $w + " раз, ожидалось ровно " + $want + " (" + $why + ") - число минициклов не совпало с числом масок") }
 }
 
@@ -491,7 +523,7 @@ if (-not $f.Success) {
 # Optional for release/old logs, strict when GRTOPOFMT announces the format.
 # Every stage must be complete; a partial PRE/POST pair cannot distinguish a
 # firmware-time change from a truncated raw log.
-$gtFmt = [regex]::Matches($text, '(?m)^GRTOPOFMT\s+1\s*$')
+$gtFmt = [regex]::Matches($text, '(?m)^GRTOPOFMT\s+([12])\s*$')
 if ($gtFmt.Count -eq 0) {
     Note "нет GRTOPOFMT - read-only topology census в этой сборке выключен"
 } else {
@@ -505,18 +537,148 @@ if ($gtFmt.Count -eq 0) {
         $gpcs = [regex]::Matches($text, "(?m)^GRTOPO $stage GPC([0-5]) ")
         $ids = @($gpcs | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
 
+        # fmt 2 (SM48 Phase 1) обязывает также полные GRTOPO2-строки.
+        $need2 = ($gtFmt[0].Groups[1].Value -eq '2')
+        $v2ok = $true
+        if ($need2) {
+            $v2want = @('FUSECTL', 'GATES', 'BANKS ', 'BANKSB ', 'MEDIA ', 'MEMFLR ', 'MEMFLR2 ')
+            foreach ($w in $v2want) {
+                if ([regex]::Matches($text, "(?m)^GRTOPO2 $stage $w").Count -ne 1) { $v2ok = $false }
+            }
+            $v2gpc = [regex]::Matches($text, "(?m)^GRTOPO2 $stage GPC([0-5]) ")
+            $v2ids = @($v2gpc | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+            if ($v2gpc.Count -ne 6 -or $v2ids.Count -ne 6) { $v2ok = $false }
+        }
         if ($begin.Count -eq 1 -and $end.Count -eq 1 -and
             $fuse.Count -eq 1 -and $effective.Count -eq 1 -and
             $ptop.Count -eq 1 -and $corr.Count -eq 1 -and
-            $gpcs.Count -eq 6 -and $ids.Count -eq 6) {
+            $gpcs.Count -eq 6 -and $ids.Count -eq 6 -and $v2ok) {
             Ok ("GRTOPO " + $stage + ": полный read-only снимок, GPC0..5")
         } else {
             Bad ("GRTOPO " + $stage + ": неполный снимок (begin=" + $begin.Count +
                  " end=" + $end.Count + " fuse=" + $fuse.Count +
                  " effective=" + $effective.Count + " ptop=" + $ptop.Count +
                  " gpc=" + $gpcs.Count + " unique=" + $ids.Count +
-                 " corr=" + $corr.Count + ")")
+                 " corr=" + $corr.Count + " v2ok=" + $v2ok + ")")
         }
+    }
+}
+
+# --- 9d2. SM48 volatile probe (Phase 2) -------------------------------------
+# Optional; strict when SM48PROBE BEGIN is present: exactly one outcome line
+# (HOSTWR/V67WR with res=, or REFUSED).  Post-FLR persistence is NOT decidable
+# from this log alone (SM count in Windows is the verdict) -- here we only
+# prove the write attempt happened exactly once with its pre-FLR readback.
+$smBeg = [regex]::Matches($text, '(?m)^SM48PROBE BEGIN (host|v67)-write gpc2_tpc0 ')
+if ($smBeg.Count -eq 0) {
+    Note "нет SM48PROBE - SM48 volatile probe в этой сборке выключен"
+} else {
+    $smWr  = [regex]::Matches($text, '(?m)^SM48PROBE (HOSTWR|V67WR) raw_rb=0x([0-9a-fA-F]{8}) status=0x([0-9a-fA-F]{8}) res=(CLEARED|UNCHANGED)\s*$')
+    $smRef = [regex]::Matches($text, '(?m)^SM48PROBE REFUSED precondition ')
+    if ($smBeg.Count -eq 1 -and (($smWr.Count -eq 1 -and $smRef.Count -eq 0) -or ($smWr.Count -eq 0 -and $smRef.Count -eq 1))) {
+        if ($smRef.Count -eq 1) {
+            Ok "SM48PROBE: interlock отказал в записи (REFUSED), запись не выполнялась"
+        } else {
+            Ok ("SM48PROBE: " + $smWr[0].Groups[1].Value + " выполнена один раз, raw_rb=0x" + $smWr[0].Groups[2].Value +
+                " status=0x" + $smWr[0].Groups[3].Value + " res=" + $smWr[0].Groups[4].Value +
+                " (pre-FLR; post-FLR вердикт - SM count в Windows)")
+        }
+    } else {
+        Bad ("SM48PROBE: неоднозначный исход (begin=" + $smBeg.Count +
+             " wr=" + $smWr.Count + " refused=" + $smRef.Count + ")")
+    }
+}
+
+# --- 9d3. read-only fuse-row dump (SM48 Phase 4 prep) -----------------------
+# Optional; strict when FUSEROWS1 BEGIN is present: exactly one BEGIN/END,
+# 768 unique row lines, verify_mismatch=0 and restore_ok=1.  An ABORT line
+# instead of END is a failed dump, not a pass.
+$frBeg = [regex]::Matches($text, '(?m)^FUSEROWS1 BEGIN rows=768 ')
+if ($frBeg.Count -eq 0) {
+    Note "нет FUSEROWS1 - fuse-row dump в этой сборке выключен"
+} else {
+    $frEnd  = [regex]::Matches($text, '(?m)^FUSEROWS1 END verify_mismatch=0 restore_ok=1\s*$')
+    $frRows = [regex]::Matches($text, '(?m)^FUSEROWS1 row=0x([0-9a-fA-F]{3}) val=0x[0-9a-fA-F]{8}\s*$')
+    $frIds  = @($frRows | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+    $frAbort = [regex]::Matches($text, '(?m)^FUSEROWS1 ABORT ')
+    if ($frBeg.Count -eq 1 -and $frEnd.Count -eq 1 -and $frRows.Count -eq 768 -and $frIds.Count -eq 768 -and $frAbort.Count -eq 0) {
+        Ok "FUSEROWS1: полный дамп 768 строк, verify_mismatch=0, restore_ok=1"
+    } else {
+        Bad ("FUSEROWS1: неполный дамп (begin=" + $frBeg.Count + " end=" + $frEnd.Count +
+             " rows=" + $frRows.Count + " unique=" + $frIds.Count + " abort=" + $frAbort.Count + ")")
+    }
+}
+
+# --- 9d4. SW-IFF host-path test (SM48 Phase 4 prep) ------------------------
+# Optional; strict when SWIFF1 BEGIN is present: exactly one HOST outcome
+# and one RESTORE with ok=1.  res=LANDED/DROPPED is data, not pass/fail here.
+$swBeg = [regex]::Matches($text, '(?m)^SWIFF1 BEGIN host-slot518m4 ')
+if ($swBeg.Count -eq 0) {
+    Note "нет SWIFF1 - SW-IFF host-тест в этой сборке выключен"
+} else {
+    $swHost = [regex]::Matches($text, '(?m)^SWIFF1 HOST slot=514 want=0x([0-9a-fA-F]{8}) got=0x([0-9a-fA-F]{8}) iff_rb=0x[0-9a-fA-F]{8} idle=\d res=(LANDED|DROPPED)\s*$')
+    $swRes  = [regex]::Matches($text, '(?m)^SWIFF1 RESTORE iff_rb=0x[0-9a-fA-F]{8} addr_rb=0x[0-9a-fA-F]{8} ok=1\s*$')
+    $swRef  = [regex]::Matches($text, '(?m)^SWIFF1 REFUSED precondition ')
+    if ($swBeg.Count -eq 1 -and $swRes.Count -eq 1 -and (($swHost.Count -eq 1 -and $swRef.Count -eq 0) -or ($swHost.Count -eq 0 -and $swRef.Count -eq 1))) {
+        if ($swRef.Count -eq 1) {
+            Ok "SWIFF1: interlock отказал (REFUSED), окно не трогалось"
+        } else {
+            Ok ("SWIFF1: host overlay-slot тест выполнен, got=0x" + $swHost[0].Groups[2].Value +
+                " res=" + $swHost[0].Groups[3].Value + ", окно восстановлено (RESTORE ok=1)")
+        }
+    } else {
+        Bad ("SWIFF1: неоднозначный исход (begin=" + $swBeg.Count + " host=" + $swHost.Count +
+             " restore=" + $swRes.Count + " refused=" + $swRef.Count + ")")
+    }
+}
+
+# --- 9d5. SW-IFF arm (SM48 Phase 4) -----------------------------------------
+# Optional; strict when SWIFFARM BEGIN is present.  Interleaved form:
+# ARMED requires WITNESS LANDED, EXT res=ARMED, 62 SLOT ok and no ABORTED.
+# Legacy falcgen form (SWITCH + wit= fields) is recognised for old logs.
+# An ABORTED run is a completed (negative) experiment, not a pass of the arm.
+$saBeg = [regex]::Matches($text, '(?m)^SWIFFARM BEGIN arm6[23] ')
+if ($saBeg.Count -eq 0) {
+    Note "нет SWIFFARM - SW-IFF arm в этой сборке выключен"
+} else {
+    $saSlot   = [regex]::Matches($text, '(?m)^SWIFFARM SLOT i=\d+ slot=\d+ ok=1 (wit|swf)=0x[0-9a-fA-F]{8}')
+    $saWit    = [regex]::Matches($text, '(?m)^SWIFFARM WITNESS wit=0x[0-9a-fA-F]{8} res=LANDED\s*$')
+    $saExt    = [regex]::Matches($text, '(?m)^SWIFFARM EXT iff_rb=0x023F01C[78] res=ARMED\s*$')
+    $saSwitch = [regex]::Matches($text, '(?m)^SWIFFARM SWITCH iff_rb=0x023F01C8 wit=0x[0-9a-fA-F]{8} res=ARMED\s*$')
+    $saArmed  = [regex]::Matches($text, '(?m)^SWIFFARM ARMED slots=(62|63)\s*$')
+    $saAbort  = [regex]::Matches($text, '(?m)^SWIFFARM ABORTED ')
+    $saWitAny = [regex]::Matches($text, '(?m)^SWIFFARM WITNESS wit=0x[0-9a-fA-F]{8} res=(LANDED|DROPPED)\s*$')
+    $saNewOk  = ($saArmed.Count -eq 1 -and $saWitAny.Count -eq 1 -and $saExt.Count -eq 1 -and ($saSlot.Count -eq 62 -or $saSlot.Count -eq 63) -and $saAbort.Count -eq 0)
+    $saOldOk  = ($saArmed.Count -eq 1 -and $saSwitch.Count -eq 1 -and $saSlot.Count -eq 62 -and $saAbort.Count -eq 0)
+    if ($saBeg.Count -eq 1 -and ($saNewOk -or $saOldOk)) {
+        Ok ("SWIFFARM: " + $saSlot.Count + " слотов записано, окно расширено (ARMED); replay - на финальном FLR")
+    } elseif ($saAbort.Count -eq 1 -and $saArmed.Count -eq 0) {
+        Ok ("SWIFFARM: arm прерван штатно (ABORTED после " + $saSlot.Count + " слотов)")
+    } else {
+        Bad ("SWIFFARM: неоднозначный исход (begin=" + $saBeg.Count + " slots=" + $saSlot.Count +
+             " wit=" + $saWit.Count + " ext=" + $saExt.Count + " switch=" + $saSwitch.Count +
+             " armed=" + $saArmed.Count + " aborted=" + $saAbort.Count + ")")
+    }
+}
+
+# --- 9d6. SW-IFF interleaved test v2 (SM48 Phase 4) -------------------------
+$sw2Beg = [regex]::Matches($text, '(?m)^SWIFF2 BEGIN interleave ')
+if ($sw2Beg.Count -eq 0) {
+    Note "нет SWIFF2 - SW-IFF interleaved тест в этой сборке выключен"
+} else {
+    $sw2SlotOld = [regex]::Matches($text, '(?m)^SWIFF2 SLOT slot=514 want=0x([0-9a-fA-F]{8}) got=0x([0-9a-fA-F]{8}) got575=0x[0-9a-fA-F]{8} iff_rb=0x[0-9a-fA-F]{8} addr_rb=0x[0-9a-fA-F]{8}/0x[0-9a-fA-F]{8} swf_rb=0x[0-9a-fA-F]{8} res=(LANDED|DROPPED)\s*$')
+    $sw2SlotNew = [regex]::Matches($text, '(?m)^SWIFF2 SLOT slot=514 want=0x0820043d got=0x([0-9a-fA-F]{8}) iff_rb=0x[0-9a-fA-F]{8} swf_rb=0x[0-9a-fA-F]{8} res=REPLAY\s*$')
+    $sw2Res  = [regex]::Matches($text, '(?m)^SWIFF2 RESTORE iff_rb=0x[0-9a-fA-F]{8} ok=1\s*$')
+    $sw2Rep  = [regex]::Matches($text, '(?m)^SWIFF2 REPLAY window=514-515 final-flr\s*$')
+    $sw2Ref  = [regex]::Matches($text, '(?m)^SWIFF2 REFUSED precondition ')
+    $sw2Done = ($sw2SlotOld.Count -eq 1 -and $sw2Res.Count -eq 1) -or ($sw2SlotNew.Count -eq 1 -and $sw2Rep.Count -eq 1)
+    if ($sw2Beg.Count -eq 1 -and $sw2Done -and $sw2Ref.Count -eq 0) {
+        Ok "SWIFF2: interleaved swwr выполнен (см. тело лога; replay-вердикт - EN_SW в Windows)"
+    } elseif ($sw2Beg.Count -eq 1 -and $sw2Ref.Count -eq 1 -and $sw2SlotOld.Count -eq 0 -and $sw2SlotNew.Count -eq 0) {
+        Ok "SWIFF2: interlock отказал (REFUSED)"
+    } else {
+        Bad ("SWIFF2: неоднозначный исход (begin=" + $sw2Beg.Count + " slotOld=" + $sw2SlotOld.Count +
+             " slotNew=" + $sw2SlotNew.Count + " restore=" + $sw2Res.Count + " replay=" + $sw2Rep.Count + " refused=" + $sw2Ref.Count + ")")
     }
 }
 

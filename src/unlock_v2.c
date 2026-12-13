@@ -840,6 +840,59 @@ fx_pr_console_dump(void)
 #define FX_DIAG_GR_TOPOLOGY 0
 #endif
 
+/* SM48 Phase 2 volatile write probe (default off; absent from release).
+ * Requires the census snapshots so one run brackets the write with
+ * PRE/POST STATUS reads.  See sm48_probe_tpc2_host(). */
+#ifndef SM48_PROBE
+#define SM48_PROBE 0
+#endif
+#if SM48_PROBE && !FX_DIAG_GR_TOPOLOGY
+#error "SM48_PROBE requires FX_DIAG_GR_TOPOLOGY=1"
+#endif
+
+/* Read-only fuse-row dump (SM48 Phase 4 prep; default off, diag builds
+ * only).  Issues CMD_READ exclusively -- never CMD_WRITE/SENSE_CTRL. */
+#ifndef FX_DIAG_FUSEROWS
+#define FX_DIAG_FUSEROWS 0
+#endif
+#if FX_DIAG_FUSEROWS && !FX_DIAG_GR_TOPOLOGY
+#error "FX_DIAG_FUSEROWS requires FX_DIAG_GR_TOPOLOGY=1"
+#endif
+
+/* SW-IFF host-path test (SM48 Phase 4 prep; default off).  Requires the
+ * census snapshots (same placement as SM48_PROBE). */
+#ifndef SM48_SWIFFTEST
+#define SM48_SWIFFTEST 0
+#endif
+#if SM48_SWIFFTEST && !FX_DIAG_GR_TOPOLOGY
+#error "SM48_SWIFFTEST requires FX_DIAG_GR_TOPOLOGY=1"
+#endif
+
+/* SW-IFF arm via falcgen template payloads (SM48 Phase 4; default off).
+ * Mutually exclusive with the host test above. */
+#ifndef SM48_SWIFFARM
+#define SM48_SWIFFARM 0
+#endif
+#if SM48_SWIFFARM && !FX_DIAG_GR_TOPOLOGY
+#error "SM48_SWIFFARM requires FX_DIAG_GR_TOPOLOGY=1"
+#endif
+#if SM48_SWIFFARM && SM48_SWIFFTEST
+#error "SM48_SWIFFARM and SM48_SWIFFTEST are mutually exclusive"
+#endif
+
+/* SW-IFF interleaved test v2 (SM48 Phase 4; default off): bendy2 V67
+ * shot writes FUSEWDATA, host then writes FUSEADDR + IFF_SW_FUSING with
+ * no FLR in between (falcgen ga102 chains do not fire on this booter). */
+#ifndef SM48_SWIFF2
+#define SM48_SWIFF2 0
+#endif
+#if SM48_SWIFF2 && !FX_DIAG_GR_TOPOLOGY
+#error "SM48_SWIFF2 requires FX_DIAG_GR_TOPOLOGY=1"
+#endif
+#if SM48_SWIFF2 && (SM48_SWIFFARM || SM48_SWIFFTEST || SM48_PROBE)
+#error "SM48_SWIFF2 is mutually exclusive with SM48_SWIFFARM/SWIFFTEST/SM48_PROBE"
+#endif
+
 /* Read-only Resizable BAR/XVE census. Keep every byte (including marker
  * strings) out of the release image unless the dedicated diagnostic target
  * is requested. A write experiment is deliberately fail-closed until a
@@ -863,7 +916,55 @@ fx_pr_console_dump(void)
 #define REG_FUSE_STATUS_OPT_GPC  0x00820C1CUL
 #define REG_FUSE_CTRL_TPC_GPC0   0x00820838UL
 #define REG_FUSE_STATUS_TPC_GPC0 0x00820C38UL
+/* 0x820A40 is the RECONFIG-cancel override island on GA100 (cmpunlocker
+ * writes 0xFF there pre-GSP); GA104 presence is read-only-probed here.
+ * The fmt-1 log field keeps the historical name "reconf=" for format
+ * compatibility with older logs and verifiers. */
 #define REG_FUSE_RECONF_GPC0     0x00820A40UL
+/* Census v2 (2026-12-13, SM48 Phase 1): raw OPT_TPC_DISABLE bank, fused
+ * RECONFIG bank, PES status, fuse-controller state/gates, media and
+ * memory floorsweep shadows.  All addresses are BAR0 offsets; semantics
+ * on GA104 are correlation targets, not proven contracts.  SBFE address
+ * differs per family (GA102 0x820314, GA100 0x821108); both candidates
+ * are dumped raw and must not be treated as the GA104 SBFE yet. */
+#define REG_FUSE_CTRL_REG        0x00820000UL
+#define REG_FUSE_ADDR_REG        0x00820004UL
+#define REG_FUSE_RDATA_REG       0x00820008UL
+#define REG_FUSE_WDATA_REG       0x0082000CUL
+#define REG_FUSE_IFF_RECORD      0x00820050UL
+#define REG_FUSE_IFF_SW_FUSING   0x00820088UL
+#define REG_FUSE_DEBUGCTRL       0x00820060UL
+#define REG_FUSE_CRC_STATUS      0x00820070UL
+#define REG_FUSE_EN_PROGRAM      0x00820078UL
+#define REG_FUSE_DIS_PROGRAM_STAT 0x0082007CUL
+#define REG_FUSE_WDATA_PLM       0x008200F4UL
+#define REG_FUSE_CTRL_PLM        0x008200F8UL
+#define REG_FUSE_OPT_PLM         0x008200FCUL
+#define REG_FUSE_FEAT_OVR_DIS    0x008203F0UL
+#define REG_FUSE_SBFE_CAND_A     0x00820314UL
+#define REG_FUSE_SBFE_CAND_B     0x00821108UL
+#define REG_FUSE_OPT_TPC_GPC0    0x00820760UL
+#define REG_FUSE_RECONF_FUSED_GPC0 0x00820788UL
+#define REG_FUSE_PES_STAT_GPC0   0x00820DBCUL
+#define REG_FUSE_GPC_DISABLE_CP  0x0082022CUL
+#define REG_FUSE_BANK_A          0x008203A0UL
+#define REG_FUSE_BANK_B          0x008205C0UL
+#define REG_FUSE_OPT_NVDEC_DIS   0x00820378UL
+#define REG_FUSE_OPT_NVJPG_DIS   0x00820370UL
+#define REG_FUSE_OPT_NVENC_DIS   0x00820414UL
+#define REG_FUSE_STAT_NVDEC      0x00820C24UL
+#define REG_FUSE_STAT_NVENC      0x00820D68UL
+#define REG_FUSE_STAT_NVJPG      0x00820C0CUL
+#define REG_FUSE_STAT_DISPLAY    0x00820C04UL
+#define REG_FUSE_FBP_DIS         0x00820364UL
+#define REG_FUSE_FBP_DEF         0x008205CCUL
+#define REG_FUSE_STAT_FBP        0x00820D38UL
+#define REG_FUSE_FBPA_DIS        0x00820368UL
+#define REG_FUSE_FBPA_DEF        0x008205D0UL
+#define REG_FUSE_STAT_FBPA       0x00820C18UL
+#define REG_FUSE_FBIO_DIS        0x0082036CUL
+#define REG_FUSE_FBIO_DEF        0x008205D4UL
+#define REG_FUSE_STAT_FBIO       0x00820C14UL
 #define REG_RING_ENUM_GPC        0x00120078UL
 #define REG_PTOP_NUM_GPCS        0x00022430UL
 #define REG_PTOP_NUM_TPC_GPC     0x00022434UL
@@ -4877,13 +4978,30 @@ wpr2_probe(const CHAR16 *tag)
  * dwords so the first CMP 70HX run can be compared with NVIDIA RM's GPC/TPC
  * controls before we decide whether any software floorsweep bit is safe to
  * clear.  Six GPC rows are emitted because GA104 physically exposes six GPC
- * slots; PTOP_NUM_GPCS remains the independent on-card geometry reading. */
+ * slots; PTOP_NUM_GPCS remains the independent on-card geometry reading.
+ *
+ * Census v2 (GRTOPOFMT 2, SM48 Phase 1, 2026-12-13) adds GRTOPO2 lines:
+ * fuse-controller/gate state, the raw OPT_TPC_DISABLE and fused RECONFIG
+ * banks, per-TPC DEFECTIVE candidates and _CP shadow candidates (both
+ * address tables are GA100-derived and UNVERIFIED on GA104 -- printed
+ * raw so a same-run STATUS correlation can confirm or refute them),
+ * PES status, the two raw fuse banks, media-disable shadows and the
+ * memory floorsweep triplets.  Fmt-1 lines are unchanged. */
+static const UINT32 g_tpcDefCand[6] = {
+    0x008205C8UL, 0x00820508UL, 0x0082050CUL,
+    0x00820514UL, 0x00820564UL, 0x008205ACUL
+};
+static const UINT32 g_tpcCpCand[6] = {
+    0x00820230UL, 0x00820504UL, 0x008205F4UL,
+    0x008205A0UL, 0x008204C4UL, 0x008204CCUL
+};
+
 static void
 gr_topology_snapshot(const CHAR16 *stage)
 {
     UINTN i;
 
-    ulogf(L"GRTOPOFMT 1\n");
+    ulogf(L"GRTOPOFMT 2\n");
     ulogf(L"GRTOPO BEGIN %s read-only\n", stage);
     ulogf(L"GRTOPO %s FUSE en_sw=0x%08x dis_sw=0x%08x "
           L"gpc_disable=0x%08x gpc_defective=0x%08x\n",
@@ -4898,6 +5016,24 @@ gr_topology_snapshot(const CHAR16 *stage)
           mmio_read32(REG_FUSE_CTRL_OPT_GPC),
           mmio_read32(REG_FUSE_STATUS_OPT_GPC),
           mmio_read32(REG_RING_ENUM_GPC));
+    ulogf(L"GRTOPO2 %s FUSECTL ctrl=0x%08x iff=0x%08x dbg=0x%08x "
+          L"crc=0x%08x enprog=0x%08x disprog=0x%08x\n",
+          stage,
+          mmio_read32(REG_FUSE_CTRL_REG),
+          mmio_read32(REG_FUSE_IFF_RECORD),
+          mmio_read32(REG_FUSE_DEBUGCTRL),
+          mmio_read32(REG_FUSE_CRC_STATUS),
+          mmio_read32(REG_FUSE_EN_PROGRAM),
+          mmio_read32(REG_FUSE_DIS_PROGRAM_STAT));
+    ulogf(L"GRTOPO2 %s GATES featovrdis=0x%08x sbfe_a=0x%08x "
+          L"sbfe_b=0x%08x plmwd=0x%08x plmctrl=0x%08x plmopt=0x%08x\n",
+          stage,
+          mmio_read32(REG_FUSE_FEAT_OVR_DIS),
+          mmio_read32(REG_FUSE_SBFE_CAND_A),
+          mmio_read32(REG_FUSE_SBFE_CAND_B),
+          mmio_read32(REG_FUSE_WDATA_PLM),
+          mmio_read32(REG_FUSE_CTRL_PLM),
+          mmio_read32(REG_FUSE_OPT_PLM));
     ulogf(L"GRTOPO %s PTOP gpcs=0x%08x tpc_per_gpc=0x%08x "
           L"fbps=0x%08x fbpas=0x%08x ltcs=0x%08x fs_status=0x%08x\n",
           stage,
@@ -4914,10 +5050,595 @@ gr_topology_snapshot(const CHAR16 *stage)
               mmio_read32(REG_FUSE_CTRL_TPC_GPC0 + (UINT32)i * 4U),
               mmio_read32(REG_FUSE_STATUS_TPC_GPC0 + (UINT32)i * 4U),
               mmio_read32(REG_FUSE_RECONF_GPC0 + (UINT32)i * 4U));
+        ulogf(L"GRTOPO2 %s GPC%u opt_tpc=0x%08x reconf_fused=0x%08x "
+              L"tpcdef_cand=0x%08x cp_tpc=0x%08x pes_stat=0x%08x\n",
+              stage, (UINT32)i,
+              mmio_read32(REG_FUSE_OPT_TPC_GPC0 + (UINT32)i * 4U),
+              mmio_read32(REG_FUSE_RECONF_FUSED_GPC0 + (UINT32)i * 4U),
+              mmio_read32(g_tpcDefCand[i]),
+              mmio_read32(g_tpcCpCand[i]),
+              mmio_read32(REG_FUSE_PES_STAT_GPC0 + (UINT32)i * 4U));
     }
+    ulogf(L"GRTOPO2 %s BANKS a0=0x%08x a1=0x%08x a2=0x%08x a3=0x%08x "
+          L"a4=0x%08x a5=0x%08x a6=0x%08x a7=0x%08x\n",
+          stage,
+          mmio_read32(REG_FUSE_BANK_A + 0U), mmio_read32(REG_FUSE_BANK_A + 4U),
+          mmio_read32(REG_FUSE_BANK_A + 8U), mmio_read32(REG_FUSE_BANK_A + 12U),
+          mmio_read32(REG_FUSE_BANK_A + 16U), mmio_read32(REG_FUSE_BANK_A + 20U),
+          mmio_read32(REG_FUSE_BANK_A + 24U), mmio_read32(REG_FUSE_BANK_A + 28U));
+    ulogf(L"GRTOPO2 %s BANKSB b0=0x%08x b1=0x%08x b2=0x%08x b3=0x%08x "
+          L"b4=0x%08x b5=0x%08x b6=0x%08x b7=0x%08x gpc_cp=0x%08x\n",
+          stage,
+          mmio_read32(REG_FUSE_BANK_B + 0U), mmio_read32(REG_FUSE_BANK_B + 4U),
+          mmio_read32(REG_FUSE_BANK_B + 8U), mmio_read32(REG_FUSE_BANK_B + 12U),
+          mmio_read32(REG_FUSE_BANK_B + 16U), mmio_read32(REG_FUSE_BANK_B + 20U),
+          mmio_read32(REG_FUSE_BANK_B + 24U), mmio_read32(REG_FUSE_BANK_B + 28U),
+          mmio_read32(REG_FUSE_GPC_DISABLE_CP));
+    ulogf(L"GRTOPO2 %s MEDIA stat_nvdec=0x%08x stat_nvenc=0x%08x "
+          L"stat_nvjpg=0x%08x stat_disp=0x%08x opt_nvdec=0x%08x "
+          L"opt_nvjpg=0x%08x opt_nvenc=0x%08x\n",
+          stage,
+          mmio_read32(REG_FUSE_STAT_NVDEC),
+          mmio_read32(REG_FUSE_STAT_NVENC),
+          mmio_read32(REG_FUSE_STAT_NVJPG),
+          mmio_read32(REG_FUSE_STAT_DISPLAY),
+          mmio_read32(REG_FUSE_OPT_NVDEC_DIS),
+          mmio_read32(REG_FUSE_OPT_NVJPG_DIS),
+          mmio_read32(REG_FUSE_OPT_NVENC_DIS));
+    ulogf(L"GRTOPO2 %s MEMFLR fbp_dis=0x%08x fbp_def=0x%08x stat_fbp=0x%08x "
+          L"fbpa_dis=0x%08x fbpa_def=0x%08x stat_fbpa=0x%08x\n",
+          stage,
+          mmio_read32(REG_FUSE_FBP_DIS),
+          mmio_read32(REG_FUSE_FBP_DEF),
+          mmio_read32(REG_FUSE_STAT_FBP),
+          mmio_read32(REG_FUSE_FBPA_DIS),
+          mmio_read32(REG_FUSE_FBPA_DEF),
+          mmio_read32(REG_FUSE_STAT_FBPA));
+    ulogf(L"GRTOPO2 %s MEMFLR2 fbio_dis=0x%08x fbio_def=0x%08x "
+          L"stat_fbio=0x%08x\n",
+          stage,
+          mmio_read32(REG_FUSE_FBIO_DIS),
+          mmio_read32(REG_FUSE_FBIO_DEF),
+          mmio_read32(REG_FUSE_STAT_FBIO));
     ulogf(L"GRTOPO %s CORR cfg0=0x%08x cfg1=0x%08x\n", stage,
           mmio_read32(0x008C440UL), mmio_read32(0x008C448UL));
     ulogf(L"GRTOPO END %s\n", stage);
+}
+#endif
+
+#if FX_DIAG_FUSEROWS
+/* SM48 Phase 4 prep (2026-12-13): read-only fuse-row dump via the fuse
+ * controller CMD_READ path (the same reads ssdiag --fuserows performs
+ * from the OS).  Rows 0..767 (GA10x array domain evidenced on GA102/
+ * GA106; GA104 count is itself an output of this dump).  Two passes,
+ * in-loader mismatch count; FUSEADDR is restored to its resting value
+ * and read back.  No CMD_WRITE, no SENSE_CTRL, no programming. */
+#define FUSEROWS_N 768U
+static UINT32 g_fuserows[FUSEROWS_N];
+
+static void
+fuserows_dump(void)
+{
+    UINT32 addr0 = mmio_read32(REG_FUSE_ADDR_REG);
+    UINT32 ctrl0 = mmio_read32(REG_FUSE_CTRL_REG);
+    UINT32 row, mismatches = 0;
+    UINTN polls;
+    UINT32 v;
+    INT32 pass;
+
+    ulogf(L"FUSEROWS1 BEGIN rows=%u addr0=0x%08x ctrl0=0x%08x\n",
+          (UINT32)FUSEROWS_N, addr0, ctrl0);
+    for (pass = 0; pass < 2; pass++) {
+        for (row = 0; row < FUSEROWS_N; row++) {
+            mmio_write32(REG_FUSE_ADDR_REG, row);
+            mmio_write32(REG_FUSE_CTRL_REG, 1UL);   /* CMD_READ */
+            for (polls = 0; polls < 100000U; polls++) {
+                if (((mmio_read32(REG_FUSE_CTRL_REG) >> 16) & 0x1FUL) == 4UL)
+                    break;
+            }
+            if (polls >= 100000U) {
+                ulogf(L"FUSEROWS1 ABORT row=0x%03x timeout\n", row);
+                mmio_write32(REG_FUSE_ADDR_REG, addr0);
+                return;
+            }
+            v = mmio_read32(REG_FUSE_RDATA_REG);
+            if (pass == 0) {
+                g_fuserows[row] = v;
+                ulogf(L"FUSEROWS1 row=0x%03x val=0x%08x\n", row, v);
+            } else if (v != g_fuserows[row]) {
+                mismatches++;
+            }
+        }
+    }
+    mmio_write32(REG_FUSE_ADDR_REG, addr0);
+    ulogf(L"FUSEROWS1 END verify_mismatch=%u restore_ok=%u\n",
+          mismatches,
+          (mmio_read32(REG_FUSE_ADDR_REG) == addr0) ? 1U : 0U);
+}
+#endif
+
+#if SM48_SWIFFTEST
+/* SM48 Phase 4 prep (2026-12-13): can the host write one SW-IFF overlay
+ * slot (iff_apply swwr sequence) on GA104 with stock PLMs?  Points
+ * IFF_RECORD at a 4-row extension below the stock window (518..575),
+ * writes slot 514 = WRITE_DW EN_SW_OVERRIDE (op 0x0820043D), reads it
+ * back via CMD_READ, then restores IFF_RECORD/FUSEADDR before the
+ * final FLR, so the replay still runs the stock stream only.  The
+ * question this answers: is FUSEWDATA (PLM 0xFFFFFF8F, bit4=0) writable
+ * from the host at all?  No replay of our record happens in this test. */
+static void
+swiff_host_test(void)
+{
+    const UINT32 slot = 514UL;                    /* 518 - 4 */
+    const UINT32 want = 0x0820043DUL;             /* WRITE_DW 0x820040 */
+    UINT32 iff0   = mmio_read32(REG_FUSE_IFF_RECORD);
+    UINT32 ensw0  = mmio_read32(REG_FUSE_EN_SW_OVERRIDE);
+    UINT32 addr0  = mmio_read32(REG_FUSE_ADDR_REG);
+    UINT32 swf0   = mmio_read32(REG_FUSE_IFF_SW_FUSING);
+    UINT32 plmwd  = mmio_read32(REG_FUSE_WDATA_PLM);
+    UINT32 got, rb;
+    UINTN polls, k;
+    UINT32 idleOk;
+
+    ulogf(L"SWIFF1 BEGIN host-slot518m4 iff=0x%08x ensw=0x%08x "
+          L"addr0=0x%08x swf=0x%08x plmwd=0x%08x\n",
+          iff0, ensw0, addr0, swf0, plmwd);
+    if (iff0 != 0x023F0206UL) {
+        ulogf(L"SWIFF1 REFUSED precondition iff=0x%08x\n", iff0);
+        return;
+    }
+    mmio_write32(REG_FUSE_IFF_RECORD, slot | (575UL << 16));
+    rb = mmio_read32(REG_FUSE_IFF_RECORD);
+    /* sidle: wait IFF_SW_FUSING bit0 == 0 */
+    idleOk = 0;
+    for (polls = 0; polls < 2000U; polls++) {
+        if ((mmio_read32(REG_FUSE_IFF_SW_FUSING) & 1UL) == 0UL) { idleOk = 1; break; }
+        uefi_call_wrapper(BS->Stall, 1, 1000);
+    }
+    mmio_write32(REG_FUSE_ADDR_REG, slot);
+    mmio_write32(REG_FUSE_WDATA_REG, want);
+    mmio_write32(REG_FUSE_IFF_SW_FUSING, 1UL);
+    for (k = 0; k < 2000U; k++) {
+        if ((mmio_read32(REG_FUSE_IFF_SW_FUSING) & 1UL) == 0UL) break;
+        uefi_call_wrapper(BS->Stall, 1, 1000);
+    }
+    /* CMD_READ back slot */
+    mmio_write32(REG_FUSE_ADDR_REG, slot);
+    mmio_write32(REG_FUSE_CTRL_REG, 1UL);
+    for (polls = 0; polls < 100000U; polls++) {
+        if (((mmio_read32(REG_FUSE_CTRL_REG) >> 16) & 0x1FUL) == 4UL) break;
+    }
+    got = mmio_read32(REG_FUSE_RDATA_REG);
+    ulogf(L"SWIFF1 HOST slot=514 want=0x%08x got=0x%08x iff_rb=0x%08x "
+          L"idle=%u res=%s\n",
+          want, got, rb, idleOk,
+          (got == want) ? L"LANDED" : L"DROPPED");
+    mmio_write32(REG_FUSE_IFF_RECORD, iff0);
+    mmio_write32(REG_FUSE_ADDR_REG, addr0);
+    ulogf(L"SWIFF1 RESTORE iff_rb=0x%08x addr_rb=0x%08x ok=%u\n",
+          mmio_read32(REG_FUSE_IFF_RECORD),
+          mmio_read32(REG_FUSE_ADDR_REG),
+          (mmio_read32(REG_FUSE_IFF_RECORD) == iff0 &&
+           mmio_read32(REG_FUSE_ADDR_REG) == addr0) ? 1U : 0U);
+}
+#endif
+
+#if SM48_SWIFFARM
+static EFI_STATUS do_flr(void);
+static EFI_STATUS early_unlock_path(UINT64 ucodePhys, UINT64 fwsecPhys,
+                                    UINT64 wprMetaPhys);
+static EFI_STATUS booter_load_v67(UINT64 wprMetaPhys, UINT64 ucodePhys);
+/* SM48 Phase 4 (2026-12-13): volatile SW-IFF arm, interleaved form.
+ * Stream (stock-first): [WRITE_DW EN_SW_OVERRIDE=1] + 58 stock words
+ * verbatim from this card's fuserows dump (usb-log-sm48-fuserows-r0.txt,
+ * rows 0x206..0x23F) + [MODIFY_DW 0x820768 mask=1 val=0] (GPC2.TPC0;
+ * WRITE_DW form on arm-r4 did not apply at replay): 63 words into
+ * overlay slots 455..517, window extended FIRST (IFF_RECORD=0x023F01C7)
+ * so slot indices are positive; the loader's final FLR replays the
+ * stream at fuse sense.  Per slot: prepatched shot#1 stages FUSEWDATA,
+ * host stages FUSEADDR, noflr shot#2 commits -- the two-shot cycle the
+ * canary allows (swiff2 r4).  A witness cycle first proves the
+ * prepatched shot#1 mechanism on this booter.  (The earlier falcgen
+ * template arm aborted at slot 456: ga102 chains do not fire on our
+ * GA104 booter assets -- see SM48-RESEARCH.) */
+static UINT32 swiff2_bendy_shot(UINT64 v67Phys, UINT64 ucodePhys,
+                                UINT64 fwsecPhys, UINT64 wprMetaPhys,
+                                UINT32 addr, UINT32 want);
+static void swiff2_bendy_shot_prepatched(UINT64 v67Phys, UINT64 ucodePhys,
+                                         UINT64 fwsecPhys,
+                                         UINT64 wprMetaPhys,
+                                         UINT32 addr, UINT32 want);
+static UINT32 swiff2_bendy_shot_noflr(UINT64 v67Phys, UINT64 ucodePhys,
+                                      UINT64 wprMetaPhys,
+                                      UINT32 addr, UINT32 want);
+static void swiff2_sidle(void);
+static const UINT32 swiff_stock[58] = {
+    0x01373A3DUL,0x00000008UL,0x000C847DUL,0x00000040UL,0x000C803DUL,0x00000000UL,
+    0x000C80BDUL,0x08000000UL,0x000C803DUL,0x8208E78FUL,0x000C807DUL,0x01000000UL,
+    0x000C803DUL,0x8238E78FUL,0x000C807DUL,0x00000000UL,0x000C803DUL,0x00000000UL,
+    0x000C80BDUL,0x00000000UL,0x000C847DUL,0x00000021UL,0x000C84BDUL,0x00040B8FUL,
+    0x0122673DUL,0x00000000UL,0x011838BDUL,0x00044B8FUL,0x011839FDUL,0x00000000UL,
+    0x011838FDUL,0x00048B8FUL,0x01183A3DUL,0x00000000UL,0x000E20BDUL,0x00002001UL,
+    0x002106BDUL,0x0000EF8FUL,0x013709BCUL,0x077FFFFFUL,0x70000000UL,0x01370BFDUL,
+    0x00000006UL,0x013709BCUL,0xFEFFFFFFUL,0x01000000UL,0x008C2C3CUL,0xFF7FDFFBUL,
+    0x00802004UL,0x000020FCUL,0xDFFFFFF3UL,0x2000000CUL,0x013709BDUL,0x71000000UL,
+    0x012267FDUL,0x00000040UL,0x00012E3DUL,0x00000001UL
+};
+
+static void
+swiff_quiesce(void)
+{
+    UINTN k;
+
+    mmio_write32(SEC2_ENGINE, 0x1);
+    for (k = 0; k < 16; k++) mmio_read32(SEC2_ENGINE);
+    mmio_write32(SEC2_ENGINE, 0x0);
+    for (k = 0; k < 16; k++) mmio_read32(SEC2_ENGINE);
+}
+
+static void
+swiff_arm_restore(UINT64 v67Phys, UINT64 ucodePhys, UINT64 fwsecPhys,
+                  UINT64 wprMetaPhys, UINT32 iff0)
+{
+    (VOID)swiff2_bendy_shot(v67Phys, ucodePhys, fwsecPhys, wprMetaPhys,
+                            REG_FUSE_IFF_RECORD, iff0);
+    swiff_quiesce();
+}
+
+static void
+swiff_arm(UINT64 v67Phys, UINT64 ucodePhys, UINT64 fwsecPhys,
+          UINT64 wprMetaPhys)
+{
+    UINT32 words[63];
+    UINT32 iff0   = mmio_read32(REG_FUSE_IFF_RECORD);
+    UINT32 ensw0  = mmio_read32(REG_FUSE_EN_SW_OVERRIDE);
+    UINT32 raw    = mmio_read32(REG_FUSE_OPT_TPC_GPC0 + 8UL);
+    UINT32 status = mmio_read32(REG_FUSE_STATUS_TPC_GPC0 + 8UL);
+    UINT32 gpcDis = mmio_read32(REG_FUSE_OPT_GPC_DIS);
+    UINT32 i, wit, rb, swf, addrRb;
+    INTN extArmed = 0;
+
+    words[0] = 0x0820043DUL;                  /* WRITE_DW 0x820040 */
+    words[1] = 1UL;                           /* EN_SW_OVERRIDE=1 */
+    for (i = 0; i < 58U; i++) words[2U + i] = swiff_stock[i];
+    words[60] = 0x00082076BCUL;               /* MODIFY_DW 0x820768 */
+    words[61] = 0x00000001UL;                 /* mask: TPC0 bit */
+    words[62] = 0UL;                          /* value: clear it */
+
+    ulogf(L"SWIFFARM BEGIN arm63 iff=0x%08x ensw=0x%08x raw=0x%08x "
+          L"status=0x%08x gpc_disable=0x%08x\n",
+          iff0, ensw0, raw, status, gpcDis);
+    if (iff0 != 0x023F0206UL || raw != 1UL || status != 0x31UL ||
+        gpcDis != 3UL || v67Phys == 0 || ucodePhys == 0) {
+        ulogf(L"SWIFFARM ABORTED precondition\n");
+        return;
+    }
+    /* Witness (informational only): prepatched shot#1 to FUSEADDR.
+     * Both witness registers tried so far read DROPPED (0x1480 PBUS on
+     * arm-r1, FUSEADDR on arm-r2) -- but staging may legitimately be
+     * reset by later steps before the readback, so a dropped witness
+     * does NOT prove the shot delivered nothing.  The arm verdict is
+     * the replay outcome in Windows; do not gate on the witness. */
+    swiff2_bendy_shot_prepatched(v67Phys, ucodePhys, fwsecPhys,
+                                  wprMetaPhys, REG_FUSE_ADDR_REG, 0x123UL);
+    wit = mmio_read32(REG_FUSE_ADDR_REG);
+    mmio_write32(REG_FUSE_ADDR_REG, 575UL);   /* resting value */
+    ulogf(L"SWIFFARM WITNESS wit=0x%08x res=%s\n",
+          wit, (wit == 0x123UL) ? L"LANDED" : L"DROPPED");
+    /* Extend the window FIRST (slot indices are row-START). */
+    (VOID)swiff2_bendy_shot(v67Phys, ucodePhys, fwsecPhys, wprMetaPhys,
+                            REG_FUSE_IFF_RECORD, 455UL | (575UL << 16));
+    rb = mmio_read32(REG_FUSE_IFF_RECORD);
+    ulogf(L"SWIFFARM EXT iff_rb=0x%08x res=%s\n",
+          rb, (rb == 0x023F01C7UL) ? L"ARMED" : L"DROPPED");
+    if (rb != 0x023F01C7UL) {
+        ulogf(L"SWIFFARM ABORTED ext\n");
+        swiff_quiesce();
+        return;
+    }
+    extArmed = 1;
+    swiff2_sidle();
+    for (i = 0; i < 63U; i++) {
+        UINT32 slot = 455UL + i;
+        /* arm-r4 (r1-style per slot): crafted shot#2 stages FUSEWDATA
+         * (the proven landing pattern, cf. IFF_RECORD), host stages
+         * the address and commits.  swf_rb==0 after the host commit is
+         * NOT fatal here: it may mean dropped OR instant-clear; the
+         * replay verdict in Windows decides.  (Prepatched shot#1
+         * staging never landed -- witness DROPPED on both registers.) */
+        (VOID)swiff2_bendy_shot(v67Phys, ucodePhys, fwsecPhys,
+                                wprMetaPhys, REG_FUSE_WDATA_REG, words[i]);
+        mmio_write32(REG_FUSE_ADDR_REG, slot);
+        addrRb = mmio_read32(REG_FUSE_ADDR_REG);
+        mmio_write32(REG_FUSE_IFF_SW_FUSING, 1UL);
+        swf = mmio_read32(REG_FUSE_IFF_SW_FUSING);
+        swiff2_sidle();
+        if (addrRb != slot) {
+            ulogf(L"SWIFFARM ABORTED slot=%u addr_rb=0x%08x swf_rb=0x%08x\n",
+                  slot, addrRb, swf);
+            swiff_arm_restore(v67Phys, ucodePhys, fwsecPhys, wprMetaPhys,
+                              iff0);
+            return;
+        }
+        ulogf(L"SWIFFARM SLOT i=%u slot=%u ok=1 swf=0x%08x addr=0x%08x\n",
+              i, slot, swf, addrRb);
+    }
+    swiff_quiesce();
+    ulogf(L"SWIFFARM ARMED slots=63\n");
+    (VOID)extArmed;
+}
+#endif
+
+#if SM48_SWIFF2 || SM48_SWIFFARM
+static EFI_STATUS do_flr(void);
+static EFI_STATUS early_unlock_path(UINT64 ucodePhys, UINT64 fwsecPhys,
+                                    UINT64 wprMetaPhys);
+static EFI_STATUS booter_load_v67(UINT64 wprMetaPhys, UINT64 ucodePhys);
+
+/* One bendy2-payload shot (xg pattern): FLR cycle, stock early path,
+ * crafted pair shot, WPR2 restore, readback poll.  Returns readback. */
+static UINT32
+swiff2_bendy_shot(UINT64 v67Phys, UINT64 ucodePhys, UINT64 fwsecPhys,
+                  UINT64 wprMetaPhys, UINT32 addr, UINT32 want)
+{
+    volatile UINT32 *pv = (volatile UINT32 *)(UINTN)(v67Phys + 0xf948);
+    volatile UINT32 *pa = (volatile UINT32 *)(UINTN)(v67Phys + 0xf960);
+    UINT32 saveBar, wLo, wHi, v;
+    INTN tries;
+
+    saveBar = cfg_read32(0x10) & ~0xFUL;
+    (VOID)do_flr();
+    uefi_call_wrapper(BS->Stall, 1, 300000);
+    cfg_write32(0x10, saveBar);
+    enable_mem_decode();
+    gBar0Base = saveBar;
+
+    CopyMem((VOID *)(UINTN)v67Phys, v67_payload_bin, V67_SIZE);
+    __asm__ volatile("wbinvd" ::: "memory");
+    (VOID)early_unlock_path(ucodePhys, fwsecPhys, wprMetaPhys);
+
+    wLo = mmio_read32(REG_PFB_MMU_WPR2_LO);
+    wHi = mmio_read32(REG_PFB_MMU_WPR2_HI);
+    *pv = want;
+    *pa = addr;
+    __asm__ volatile("wbinvd" ::: "memory");
+    (VOID)booter_load_v67(wprMetaPhys, ucodePhys);
+    mmio_write32(REG_PFB_MMU_WPR2_LO, wLo);
+    mmio_write32(REG_PFB_MMU_WPR2_HI, wHi);
+
+    v = mmio_read32(addr);
+    for (tries = 0; v != want && tries < 400; tries++) {
+        uefi_call_wrapper(BS->Stall, 1, 1000);
+        v = mmio_read32(addr);
+    }
+    return v;
+}
+
+/* Bendy2 shot WITHOUT the FLR/early-path prologue: the staging registers
+ * (FUSEADDR/FUSEWDATA) were set immediately before the call and must not
+ * be reset by an FLR.  booter_load_v67 resets SEC2 itself; WPR2 is saved
+ * and restored around it.  Returns the first post-shot read of addr. */
+static UINT32
+swiff2_bendy_shot_noflr(UINT64 v67Phys, UINT64 ucodePhys,
+                        UINT64 wprMetaPhys, UINT32 addr, UINT32 want)
+{
+    volatile UINT32 *pv = (volatile UINT32 *)(UINTN)(v67Phys + 0xf948);
+    volatile UINT32 *pa = (volatile UINT32 *)(UINTN)(v67Phys + 0xf960);
+    UINT32 wLo, wHi, v;
+    INTN tries;
+
+    CopyMem((VOID *)(UINTN)v67Phys, v67_payload_bin, V67_SIZE);
+    __asm__ volatile("wbinvd" ::: "memory");
+    wLo = mmio_read32(REG_PFB_MMU_WPR2_LO);
+    wHi = mmio_read32(REG_PFB_MMU_WPR2_HI);
+    *pv = want;
+    *pa = addr;
+    __asm__ volatile("wbinvd" ::: "memory");
+    (VOID)booter_load_v67(wprMetaPhys, ucodePhys);
+    mmio_write32(REG_PFB_MMU_WPR2_LO, wLo);
+    mmio_write32(REG_PFB_MMU_WPR2_HI, wHi);
+
+    v = mmio_read32(addr);
+    for (tries = 0; tries < 400; tries++) {
+        if (v != 0UL) break;
+        uefi_call_wrapper(BS->Stall, 1, 1000);
+        v = mmio_read32(addr);
+    }
+    return v;
+}
+
+/* Bendy2 shot as the FIRST shot of an FLR cycle: the pair is patched
+ * before early_unlock_path, so its built-in booter shot (#1) delivers
+ * the write.  Used for FUSEWDATA staging: the commit shot (#2, noflr)
+ * then runs in the same cycle with ADDR/WDATA staging intact. */
+static void
+swiff2_bendy_shot_prepatched(UINT64 v67Phys, UINT64 ucodePhys,
+                             UINT64 fwsecPhys, UINT64 wprMetaPhys,
+                             UINT32 addr, UINT32 want)
+{
+    volatile UINT32 *pv = (volatile UINT32 *)(UINTN)(v67Phys + 0xf948);
+    volatile UINT32 *pa = (volatile UINT32 *)(UINTN)(v67Phys + 0xf960);
+    UINT32 saveBar;
+
+    saveBar = cfg_read32(0x10) & ~0xFUL;
+    (VOID)do_flr();
+    uefi_call_wrapper(BS->Stall, 1, 300000);
+    cfg_write32(0x10, saveBar);
+    enable_mem_decode();
+    gBar0Base = saveBar;
+
+    CopyMem((VOID *)(UINTN)v67Phys, v67_payload_bin, V67_SIZE);
+    *pv = want;
+    *pa = addr;
+    __asm__ volatile("wbinvd" ::: "memory");
+    (VOID)early_unlock_path(ucodePhys, fwsecPhys, wprMetaPhys);
+}
+
+static void
+swiff2_sidle(void)
+{
+    UINTN k;
+
+    for (k = 0; k < 2000U; k++) {
+        if ((mmio_read32(REG_FUSE_IFF_SW_FUSING) & 1UL) == 0UL)
+            return;
+        uefi_call_wrapper(BS->Stall, 1, 1000);
+    }
+}
+
+static UINT32
+swiff2_cmd_read(UINT32 row)
+{
+    UINT32 v;
+    UINTN polls;
+
+    mmio_write32(REG_FUSE_ADDR_REG, row);
+    mmio_write32(REG_FUSE_CTRL_REG, 1UL);
+    for (polls = 0; polls < 100000U; polls++) {
+        if (((mmio_read32(REG_FUSE_CTRL_REG) >> 16) & 0x1FUL) == 4UL)
+            break;
+    }
+    v = mmio_read32(REG_FUSE_RDATA_REG);
+    return v;
+}
+
+#endif
+
+#if SM48_SWIFF2
+/* SM48 Phase 4 test v3 (2026-12-13): mini-replay.  Window 514..515,
+ * slot514 = WRITE_DW EN_SW_OVERRIDE, slot515 = 0 -- if both swwr cycles
+ * land (crafted-shot FUSEWDATA + host ADDR + host FUSING), the loader's
+ * final FLR replays them and EN_SW_OVERRIDE reads 0 in Windows (ssdiag),
+ * vs stock 1.  This separates "host commit dropped" from "CMD_READ
+ * cannot see overlay" (both swiff2 r1/r4 readings were got=0).  The
+ * crafted WDATA shot is the proven shot#2 pattern (IFF_RECORD landed
+ * the same way); FUSING host-write landing is the open question. */
+static void
+swiff2_test(UINT64 v67Phys, UINT64 ucodePhys, UINT64 fwsecPhys,
+            UINT64 wprMetaPhys)
+{
+    const UINT32 slot = 514UL;
+    UINT32 iff0  = mmio_read32(REG_FUSE_IFF_RECORD);
+    UINT32 addr0 = mmio_read32(REG_FUSE_ADDR_REG);
+    UINT32 iffRb, swfRb, got;
+    UINTN k;
+
+    ulogf(L"SWIFF2 BEGIN interleave iff=0x%08x addr0=0x%08x\n", iff0, addr0);
+    if (iff0 != 0x023F0206UL || v67Phys == 0 || ucodePhys == 0) {
+        ulogf(L"SWIFF2 REFUSED precondition iff=0x%08x\n", iff0);
+        return;
+    }
+    swiff2_sidle();
+    /* shotA: window = ONLY slots 514..515 */
+    (VOID)swiff2_bendy_shot(v67Phys, ucodePhys, fwsecPhys, wprMetaPhys,
+                            REG_FUSE_IFF_RECORD, slot | (515UL << 16));
+    iffRb = mmio_read32(REG_FUSE_IFF_RECORD);
+    /* slot514: op WRITE_DW 0x820040 */
+    (VOID)swiff2_bendy_shot(v67Phys, ucodePhys, fwsecPhys, wprMetaPhys,
+                            REG_FUSE_WDATA_REG, 0x0820043DUL);
+    mmio_write32(REG_FUSE_ADDR_REG, slot);
+    mmio_write32(REG_FUSE_IFF_SW_FUSING, 1UL);
+    swfRb = mmio_read32(REG_FUSE_IFF_SW_FUSING);
+    swiff2_sidle();
+    /* slot515: data 0 */
+    (VOID)swiff2_bendy_shot(v67Phys, ucodePhys, fwsecPhys, wprMetaPhys,
+                            REG_FUSE_WDATA_REG, 0UL);
+    mmio_write32(REG_FUSE_ADDR_REG, slot + 1UL);
+    mmio_write32(REG_FUSE_IFF_SW_FUSING, 1UL);
+    swiff2_sidle();
+    got = swiff2_cmd_read(slot);
+    ulogf(L"SWIFF2 SLOT slot=514 want=0x0820043d got=0x%08x "
+          L"iff_rb=0x%08x swf_rb=0x%08x res=REPLAY\n",
+          got, iffRb, swfRb);
+    mmio_write32(SEC2_ENGINE, 0x1);
+    for (k = 0; k < 16; k++) mmio_read32(SEC2_ENGINE);
+    mmio_write32(SEC2_ENGINE, 0x0);
+    for (k = 0; k < 16; k++) mmio_read32(SEC2_ENGINE);
+    ulogf(L"SWIFF2 REPLAY window=514-515 final-flr\n");
+}
+#endif
+
+#if SM48_PROBE
+static EFI_STATUS do_flr(void);
+static EFI_STATUS early_unlock_path(UINT64 ucodePhys, UINT64 fwsecPhys,
+                                    UINT64 wprMetaPhys);
+static EFI_STATUS booter_load_v67(UINT64 wprMetaPhys, UINT64 ucodePhys);
+
+/* SM48 Phase 2 (2026-12-13): one volatile write clearing GPC2.TPC0 in
+ * the raw OPT_TPC_DISABLE word (0x820768: 0x1 -> 0x0), delivered by the
+ * privileged SEC2/V67 payload (the xg_v67_write pattern, copied here so
+ * the XP3G experiment block stays off).  Arm 2a first proved the host
+ * MMIO path is dropped for this bank (usb-log-sm48-probe-r0.txt:
+ * HOSTWR res=UNCHANGED).  Census r1 proved STATUS_TPC equals the raw
+ * OPT bank (+phantom bits 4/5) on GA104 and GPC2.TPC0 is held by this
+ * single OPT bit.  Interlocks refuse the write unless the exact census
+ * values are present.  No fuse programming: FUSECTRL/FUSEADDR/FUSEWDATA
+ * are never touched and the shadow dies at power cycle.  Called once
+ * immediately before the POST census snapshot; survival through the
+ * final FLR is judged in Windows (SM count). */
+static void
+sm48_probe_tpc2(UINT64 v67Phys, UINT64 ucodePhys, UINT64 fwsecPhys,
+                UINT64 wprMetaPhys)
+{
+    const UINT32 rawAddr  = REG_FUSE_OPT_TPC_GPC0 + 2U * 4U;
+    const UINT32 statAddr = REG_FUSE_STATUS_TPC_GPC0 + 2U * 4U;
+    UINT32 rawBefore  = mmio_read32(rawAddr);
+    UINT32 statBefore = mmio_read32(statAddr);
+    UINT32 gpcDis     = mmio_read32(REG_FUSE_OPT_GPC_DIS);
+    UINT32 saveBar, wLo, wHi, rawRb, statRb;
+    INTN   tries;
+    volatile UINT32 *pv = (volatile UINT32 *)(UINTN)(v67Phys + 0xf948);
+    volatile UINT32 *pa = (volatile UINT32 *)(UINTN)(v67Phys + 0xf960);
+    UINTN k;
+
+    ulogf(L"SM48PROBE BEGIN v67-write gpc2_tpc0 raw=0x%08x "
+          L"status=0x%08x gpc_disable=0x%08x\n",
+          rawBefore, statBefore, gpcDis);
+    if (rawBefore != 0x00000001UL || statBefore != 0x00000031UL ||
+        gpcDis != 0x00000003UL || v67Phys == 0 || ucodePhys == 0) {
+        ulogf(L"SM48PROBE REFUSED precondition raw=0x%08x "
+              L"status=0x%08x gpc_disable=0x%08x\n",
+              rawBefore, statBefore, gpcDis);
+        return;
+    }
+    saveBar = cfg_read32(0x10) & ~0xFUL;
+    (VOID)do_flr();
+    uefi_call_wrapper(BS->Stall, 1, 300000);
+    cfg_write32(0x10, saveBar);
+    enable_mem_decode();
+    gBar0Base = saveBar;
+
+    CopyMem((VOID *)(UINTN)v67Phys, v67_payload_bin, V67_SIZE);
+    __asm__ volatile("wbinvd" ::: "memory");
+    (VOID)early_unlock_path(ucodePhys, fwsecPhys, wprMetaPhys);
+
+    /* Booter corrupts WPR2 (KNOWN-ISSUES 42.10); save/restore around the
+     * crafted second shot, exactly as xg_v67_write does. */
+    wLo = mmio_read32(REG_PFB_MMU_WPR2_LO);
+    wHi = mmio_read32(REG_PFB_MMU_WPR2_HI);
+    *pv = rawBefore & ~1UL;
+    *pa = rawAddr;
+    __asm__ volatile("wbinvd" ::: "memory");
+    (VOID)booter_load_v67(wprMetaPhys, ucodePhys);
+    mmio_write32(REG_PFB_MMU_WPR2_LO, wLo);
+    mmio_write32(REG_PFB_MMU_WPR2_HI, wHi);
+
+    rawRb = mmio_read32(rawAddr);
+    for (tries = 0; rawRb != (rawBefore & ~1UL) && tries < 400; tries++) {
+        uefi_call_wrapper(BS->Stall, 1, 1000);
+        rawRb = mmio_read32(rawAddr);
+    }
+    statRb = mmio_read32(statAddr);
+    ulogf(L"SM48PROBE V67WR raw_rb=0x%08x status=0x%08x res=%s\n",
+          rawRb, statRb,
+          (statRb == 0x00000030UL) ? L"CLEARED" : L"UNCHANGED");
+
+    /* The booter revived the SEC2 spinner; quiesce it again so the POST
+     * snapshot and final FLR see the same state as the normal flow. */
+    mmio_write32(SEC2_ENGINE, 0x1);
+    for (k = 0; k < 16; k++) mmio_read32(SEC2_ENGINE);
+    mmio_write32(SEC2_ENGINE, 0x0);
+    for (k = 0; k < 16; k++) mmio_read32(SEC2_ENGINE);
 }
 #endif
 
@@ -14790,6 +15511,9 @@ efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 #if FX_DIAG_GR_TOPOLOGY
     gr_topology_snapshot(L"PRE");
 #endif
+#if FX_DIAG_FUSEROWS
+    fuserows_dump();
+#endif
     dump_regs(L"[POST]");
     /* v2.57-4: зонд предзагрузки — ПЕРВЫМ (до любых сбросов/DMA!) */
     /* v2.89: ПРЕДЗАГРУЗКА bootmgfw в ОЗУ ДО разблокировки (SFS не трогаем) */
@@ -16593,6 +17317,18 @@ efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
          * показания после него недоступны. Значит всё, что хотим узнать,
          * снимаем здесь — тогда результат эксперимента не зависит от того,
          * доживёт ли приложение до маркера END. */
+#if SM48_SWIFFTEST
+        swiff_host_test();
+#endif
+#if SM48_SWIFFARM
+        swiff_arm(v67Phys, ucodePhys, fwsecPhys, wprMetaPhys);
+#endif
+#if SM48_SWIFF2
+        swiff2_test(v67Phys, ucodePhys, fwsecPhys, wprMetaPhys);
+#endif
+#if SM48_PROBE
+        sm48_probe_tpc2(v67Phys, ucodePhys, fwsecPhys, wprMetaPhys);
+#endif
 #if FX_DIAG_GR_TOPOLOGY
         gr_topology_snapshot(L"POST");
 #endif

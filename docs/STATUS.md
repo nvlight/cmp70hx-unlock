@@ -95,6 +95,25 @@ Stage 1 не менял fuse/OTP, не прошивал USB и не выполн
   [`STAGE1-30SM-AUDIT.md`](STAGE1-30SM-AUDIT.md),
   [`../out/stage1/stage1-capabilities.json`](../out/stage1/stage1-capabilities.json).
 
+## SM48 Phase 1: census v2 выполнена (2026-12-13)
+
+Read-only снапшот `GR_TOPOLOGY=1` расширен до `GRTOPOFMT 2` (сырые банки
+OPT_TPC/RECONFIG-fused, defective/_CP-кандидаты, гейты fuse-контроллера,
+IFF_RECORD, CRC, media-disable, памятные триплеты). Новых записей нет;
+release-бинарник байт-в-байт прежний эталон. Census r1 на железе PASS
+(4898 мс, PRE=POST): STATUS_TPC полностью объясняется сырым OPT-банком
+`0x820760` (`F,F,1,0,0,0`), RECONFIG/OVR/CTRL нулевые, defective-признаков
+в кандидатах нет — потолок 48 SM, GPC2.TPC0 держится одним OPT-битом.
+Phase 2 (host/V67 shadow-записи) и Phase 4 (SW-IFF arm ×3, WRITE и
+MODIFY формы) выполнены на железе и закрыты отрицательно: слоты
+пишутся и replay исполняется, но OPT-записи при стоковом DSOV=1 в
+эффективный floorsweep не коммитятся (SM остаётся 30). Статус:
+30 SM, armed-E1 заблокирован; программных volatile-путей без снятия
+DSOV-гейта не осталось. Внешнее исследование
+(noябрь–декабрь 2026: GA100 SW-IFF/FF доказан, GA102 goldilocks не
+открыт, GA104 volatile-проба #332 в nv-uefi-unlocker ещё не завершена)
+и план фаз 1–6: [`SM48-RESEARCH.md`](SM48-RESEARCH.md).
+
 ## PCIe Gen2
 
 Серия E-A…E-P закрыла доступный путь отрицательно. Привилегированный V67 writer

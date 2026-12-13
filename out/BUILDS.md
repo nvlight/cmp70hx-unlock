@@ -65,6 +65,161 @@ E1 dry-run завершился PASS с полным unlock; журнал сод
 [`../docs/STAGE1-FUSE-SEMANTICS.md`](../docs/STAGE1-FUSE-SEMANTICS.md) и
 [`../docs/STAGE1-30SM-AUDIT.md`](../docs/STAGE1-30SM-AUDIT.md).
 
+Census v2 (SM48 Phase 1, `GRTOPOFMT 2`):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `GR_TOPOLOGY=1`, HEAD + census v2 | 12.5.0 | `C980F9692885BB08D36BF8DBF068B062` | 685056 | `usb-log-sm48-census-r1.txt` | PASS, 4 898 мс; PRE=POST побитово |
+
+SHA-256 `usb-log-sm48-census-r1.txt`:
+`DDEFCB1130EDC96255486A822825B392CCCE719E1B0A433F3DA52530026A1D3A`.
+
+SM48 Phase 2 (пробы записи GPC2.TPC0):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `SM48_PROBE=1` host-arm | 12.5.0 | `2F87B262FAD4526953086760EB0C0C86` | 685568 | `usb-log-sm48-probe-r0.txt` | PASS; `HOSTWR res=UNCHANGED` — host-запись в OPT дропается |
+| `SM48_PROBE=1` V67-arm | 12.5.0 | `9270CF29A46994EB8338EBC9F781B3DB` | 685568 | `usb-log-sm48-probe-r1.txt` | PASS (после +1 WPR2 в верификаторе); `V67WR res=UNCHANGED` — payload-выстрел отработал, запись не принята |
+
+SHA-256 `usb-log-sm48-probe-r0.txt`:
+`5C9FC9B805AB5DB394054BE98676E82E416B2CFF731237391895FC39934B1C84`;
+`usb-log-sm48-probe-r1.txt`:
+`6255F08F94D5D525A41BEAF9D5EDF23B884DB9BE2C5979B7CF3BA822E08E97EC`.
+
+Fuse-row dump (SM48 Phase 4 prep):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `FUSEROWS=1` | 12.5.0 | `07775260225255ADC99DEFE94BCCEBE5` | 688640 | `usb-log-sm48-fuserows-r0.txt` | PASS; 768 строк, `verify_mismatch=0 restore_ok=1` |
+
+SHA-256 `usb-log-sm48-fuserows-r0.txt`:
+`F42DD74D450A642990B387F416E5A43E7A4CDC04D8927F72B9A001BF01FBC63C`.
+Декодировка (FF chain1: GPC@66, TPC@117 шаг 6; devid@chain2:522;
+IFF-окно 518..575; spare FF rows 0x143..0x205):
+[`../docs/SM48-RESEARCH.md`](../docs/SM48-RESEARCH.md).
+
+SW-IFF host-тест слота:
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `SWIFFTEST=1` | 12.5.0 | `0782E12631DBC5AE11854E30F5035A69` | 686080 | `usb-log-sm48-swiff-r0.txt` | PASS; `HOST res=DROPPED` — host-записи в fuse-контроллер дропаются целиком |
+
+SHA-256 `usb-log-sm48-swiff-r0.txt`:
+`C90279BF239A4C6C133826339EE8FCCAC186D7E5C6398730C77D83655EE8EA13`.
+
+SW-IFF interleaved v2, первая попытка (окно после слота — неверный порядок):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `SWIFF2=1` r0 | 12.5.0 | `57C8C2E4276C7172FDE95A266F85B6B4` | 686080 | `usb-log-sm48-swiff2-r0.txt` | PASS; `SLOT res=DROPPED` при живом `IFF_RECORD`-выстреле (`iff_rb=0x023F0202`) — порядок шагов неверен |
+
+SHA-256 `usb-log-sm48-swiff2-r0.txt`:
+`7A26E1225283DC9C011ED400E04FE4AA238A64742C71C2135469D7CB84AA43E3`.
+
+SW-IFF interleaved v2, вторая попытка (окно до слота, коммит с хоста):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `SWIFF2=1` r1 | 12.5.0 | `FA8B4559C22DC1F56AD8EAE8D50CFFFA` | 686080 | `usb-log-sm48-swiff2-r1.txt` | PASS; `SLOT DROPPED`, `swf_rb=0` — host-коммит `IFF_SW_FUSING=1` не липнет |
+
+SHA-256 `usb-log-sm48-swiff2-r1.txt`:
+`4AB0A9E77521FED4C1244EFED9C9CDF609F9D4300BD2B8AF0152E2527B99C34E`.
+
+SW-IFF arm interleaved, пятая попытка (MODIFY_DW форма TPC-записи):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `SWIFFARM=1` r5 | 12.5.0 | `22EFF25A2BA4AEB30B1978ECEB7DED4CE` | 688128 | `usb-log-sm48-swiffarm-r5.txt` | PASS, `ARMED slots=63`; Windows SM=30, STATUS 0x31 — MODIFY форма тоже не применилась |
+
+SHA-256 `usb-log-sm48-swiffarm-r5.txt`:
+`93B5ABC4E3025FC3C4D7814C042753DC63AFC6196D62A249F1A855733F70006A`;
+`out/ssdiag-swiffarm-r5.txt`:
+`23588CE507F6F34F5303458FE2D9DE1FCE013FB33D1BDB33724E72242F1D85CB`.
+
+SW-IFF mini-replay (окно 514..515 без стоковых записей):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `SWIFF2=1` r5 | 12.5.0 | `2A8B753F6CB227B7230BC6AB7F900751` | 686080 | `usb-log-sm48-swiff2-r5.txt` | fwsec FAIL ×2 на циклах с битым окном (replay исполняется); после финального FLR GPU не enumerated в Windows (D3/Code43) — нужен POST для восстановления |
+
+SHA-256 `usb-log-sm48-swiff2-r5.txt`:
+`50307C35C9D6B0FE626B3FE478C13D1F5161B5EDFC6285F0674BDC5866E689FB`;
+`out/ssdiag-swiffarm-r3.txt` (r3, до mini-replay):
+`C1407988420A6812A07B797781050E1F7D66BB7E3928590C7C14BDB03C737A5D`.
+
+SW-IFF interleaved v2, третья попытка (коммит выстрелом, staging теряется на FLR):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `SWIFF2=1` r2 | 12.5.0 | `6041A44990408A05B880ADEC5BFEDC03` | 686592 | `usb-log-sm48-swiff2-r2.txt` | PASS; `SLOT DROPPED`, `swf_rb=1`, `addr_rb=514→0x23F` на FLR коммита |
+
+SHA-256 `usb-log-sm48-swiff2-r2.txt`:
+`E0DA1BDC9CE71B3096214B90C41366B04646916A6163C21927918FD8A8710474`.
+
+SW-IFF arm interleaved, третья попытка (без witness-гейта, полный прогон):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `SWIFFARM=1` r3 | 12.5.0 | `B1BC12CC446AD6541A3C5B0FBF81BD49` | 688640 | `usb-log-sm48-swiffarm-r3.txt` | PASS, `ARMED slots=62`; replay не применил запись: Windows SM=30, STATUS_TPC GPC2=0x31, слоты 456..517 читаются нулями (staging FUSEWDATA пуст к коммиту) |
+
+SHA-256 `usb-log-sm48-swiffarm-r3.txt`:
+`8FD480A750B5A7A9E83108F889DC8F6FB4FD6D9DDCB0982D8557AAC316D3C91B`;
+`out/ssdiag-swiffarm-r3.txt`:
+`C1407988420A6812A07B797781050E1F7D66BB7E3928590C7C14BDB03C737A5D`;
+`out/fuse-arm-r3.json`:
+`66B91CECE125EEA87A30A35A705BC88B23A6641F7DBB3B0F966120DCCFB08B53`.
+
+SW-IFF arm interleaved, четвёртая попытка (crafted WDATA + host-коммит):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `SWIFFARM=1` r4 | 12.5.0 | `794648C070C096B5D33E10396058577A` | 688128 | `usb-log-sm48-swiffarm-r4.txt` | PASS, `ARMED slots=62`; Windows всё равно SM=30, STATUS 0x31 — WRITE_DW в OPT при replay не применился |
+
+SHA-256 `usb-log-sm48-swiffarm-r4.txt`:
+`1800163801B3B3615582D7A1FD66D6D17C48DFD55AD923F3BA98AD7410BE1355`;
+`out/ssdiag-swiffarm-r4.txt`:
+`A6883DA278D06E0101399552923675B1E518E46937B47CF7EA34F83516AB72EB`.
+
+SW-IFF interleaved v2, третья попытка (коммит без FLR — выстрел не сработал):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `SWIFF2=1` r3 | 12.5.0 | `58152DD4150C9744B98F2E41F6B00D1E` | 687104 | `usb-log-sm48-swiff2-r3.txt` | PASS; `SLOT DROPPED`, `addr_rb=514/514` (staging цел), `swf_rb=0` — noflr-выстрел не стреляет |
+
+SHA-256 `usb-log-sm48-swiff2-r3.txt`:
+`C578608839F2E28861BC19B1842BC2D7D417E6F83724022E89F3F0B6C0169D2C`.
+
+SW-IFF arm, первая попытка (falcgen-шаблон на нашем booter):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `SWIFFARM=1` | 12.5.0 | `744CD8A6F0E283023C5EF1B4F8D29824` | 815616 | `usb-log-sm48-swiffarm-r0.txt` | `ABORTED slot=456` на первом слоте: falcgen ga102 payload на GA104-booter не выстреливает (witness=0) |
+
+SHA-256 `usb-log-sm48-swiffarm-r0.txt`:
+`E37048E639A079371279DA32409B71C30F691360BDD3A7C6639C25F8F3A0346D`.
+
+SW-IFF arm, interleaved попытка 1 (witness на PBUS-scratch):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `SWIFFARM=1` interleaved r1 | 12.5.0 | `545BB24DC8A2BFC26371BE458FCB1948` | 688640 | `usb-log-sm48-swiffarm-r1.txt` | PASS; `WITNESS DROPPED` на `0x1480` — witness-регистр неоднозначен (SEC2→PBUS может быть закрыт) |
+
+SHA-256 `usb-log-sm48-swiffarm-r1.txt`:
+`8924B6468A5E36C135A9BFCA744899F4207F32DB4EAFAD1F38AB04A9838255D4`.
+
+SW-IFF arm interleaved, вторая попытка (witness на FUSEADDR):
+
+| Сборка | GCC | MD5 | Размер | Лог | Итог |
+|---|---|---|---:|---|---|
+| `SWIFFARM=1` r2 | 12.5.0 | `F7B1B6B9CAA9D5DEBCA8CDF2EB34A2CC` | 688640 | `usb-log-sm48-swiffarm-r2.txt` | PASS; `WITNESS DROPPED` (`wit=0x23F`) — witness неоднозначен, убран из гейтов |
+
+SHA-256 `usb-log-sm48-swiffarm-r2.txt`:
+`151F9B6696AF518A372207223D3A56050B97791D7686A9F0176C348444B64F49`.
+Интерпретация (OPT-корреляция, ceiling 48): [`../docs/SM48-RESEARCH.md`](../docs/SM48-RESEARCH.md).
+Первый прогон тем же днём случайно загрузил релизный бинарник
+(`usb-log-sm48-census-r0.txt`, PASS 4 892 мс, census нет) — сохранён
+как есть, эталоном не является.
+
 SHA-256 журналов E0/E1 dry-run:
 
 ```text

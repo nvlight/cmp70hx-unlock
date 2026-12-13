@@ -1,0 +1,67 @@
+===== ssdiag inventory v0.8.24 (read-only; no admin, no driver) =====
+OS:      Windows 10 21H2 build 19044.2846
+CPU:     Genuine Intel(R) CPU 0000 @ 2.40GHz (family 6 model 0x9e stepping 12, 6 cores / 12 threads)
+BOARD:   System manufacturer System Product Name (board: ASUSTeK COMPUTER INC. Z170 PRO GAMING)
+BIOS:    3805 (05/16/2018)
+CHASSIS: desktop/tower (SMBIOS chassis type 3)
+RAM: 40606 MiB physical, 4 SMBIOS slots
+RAM SLOT: DIMM_A1 16384 MiB @ 2400 MT/s (Samsung M378A2G43AB3-CWE)
+RAM SLOT: DIMM_A2 8192 MiB @ 2400 MT/s (Samsung M378A1K43EB2-CWE)
+RAM SLOT: DIMM_B1 16384 MiB @ 2400 MT/s (Samsung M378A2G43AB3-CWE)
+DISK: #0 SAMSUNG MZ1LB1T9HALS-000FB - 1751.2 GiB
+DISK: #1 Kingston DataTraveler 3.0 USB Device - 14.4 GiB
+PART: disk 0 @ 1 MiB size 529 MiB (no letter) NTFS "Recovery" free 514 MiB / 528 MiB
+PART: disk 0 @ 530 MiB size 300 MiB (no letter) FAT32 free 265 MiB / 296 MiB
+PART: disk 0 @ 846 MiB size 1750.4 GiB C: NTFS "Nvme_2tb" free 247.0 GiB / 1750.4 GiB
+PART: disk 1 @ 1 MiB size 254 MiB R: FAT32 "CMP70UNLOCK" free 248 MiB / 250 MiB
+PCI DEV: Intel(R) Ethernet Connection (2) I219-V (8086:15b8)
+PCI DEV: Intel(R) UHD Graphics 630 (8086:3e9b)
+PCI DEV: NVIDIA GeForce RTX 3070 Ti (10de:248a)
+PCI DEV: PCI-контроллер памяти (8086:a121)
+PCI DEV: SM контроллер шины (8086:a123)
+PCI DEV: xHCI-совместимый хост-контроллер USB (1b21:1242)
+PCI DEV: xHCI-совместимый хост-контроллер USB (8086:a12f)
+PCI DEV: Контроллер High Definition Audio (Microsoft) (8086:a170)
+PCI DEV: Мост PCI–PCI (8086:1901)
+PCI DEV: Мост PCI–PCI (8086:a110)
+PCI DEV: Мост PCI–PCI (8086:a118)
+PCI DEV: Мост PCI–PCI (8086:a167)
+PCI DEV: Стандартный главный мост PCI — ЦП (8086:3ec4)
+PCI DEV: Стандартный контроллер NVM Express (144d:a808)
+PCI DEV: Стандартный контроллер SATA AHCI (1103:3511)
+PCI DEV: Стандартный контроллер SATA AHCI (8086:a102)
+PCI DEV: Стандартный мост PCI — ISA (8086:a145)
+GPU 1: NVIDIA GeForce RTX 3070 Ti
+GPU 1 PCI: 10de:248a SUBSYS 248A10DE BDF 01:00.0
+GPU 1 family: ga10x (Ampere GA103/104/106/107) - IN-SCOPE (unlock transaction family)
+GPU 1 VBIOS: unknown (nvapi unavailable or no bus match)
+GPU 1 driver: 32.0.16.1692 (616.92), dated 9-4-2026; EnableGpuFirmware unset (LEGACY mode)
+GPU 1 RTD3: EnableRuntimePowerManagement = absent (driver default: runtime D3 allowed) - a cleared canary pairs with this line; fix = FAQ #relock-winrtd3 / tools/disable-rtd3.ps1
+===== end inventory =====
+PLATFORM: vulnerable-driver blocklist = unknown (value absent - the Windows default applies)
+PLATFORM: core isolation (HVCI)       = OFF
+PLATFORM: HVCI runtime (CodeIntegrity) = clear
+PLATFORM: Secure Boot                 = OFF
+PLATFORM: VBS status (kernel readback)  = unverified (registry value absent - WMI may still say 2; fail-closed below)
+PLATFORM: Secure Launch (SystemGuard)   = not provisioned
+PLATFORM: SDEV table (ACPI)             = absent
+NOTE: a signed kernel driver is installed for the duration of the probe; SCM logs
+      a driver install (event 7045) and managed/EDR machines may alert on it.
+USB4: neither Usb4HostRouter nor Usb4DeviceRouter is installed here
+ADVISORY: none of the known pre-flight cautions apply
+transport: pmxdrv
+PCI\VEN_10DE&DEV_248A&SUBSYS_248A10DE&REV_A1\4&1f822d9d&0&0008: no PnP BAR0-class window - recovered from config space: f6000000-f6ffffff (16 MiB)
+1 NVIDIA GPU function(s) discovered
+===== GPU 1/1: PCI\VEN_10DE&DEV_248A&SUBSYS_248A10DE&REV_A1\4&1f822d9d&0&0008 =====
+ranges:
+  f6000000-f6ffffff (16 MiB)
+config-space ReBAR (bus 1 dev 0 fn 0): no 0x15 capability - card does not advertise resizable BAR (A4G/ReBAR board settings cannot resize this card's BAR1)
+config-space link caps (bus 1 dev 0 fn 0): LnkCap max Gen1 x16 | LnkSta Gen1 x16 | LnkCap2 [Gen1] | LnkCtl2 TLS Gen1
+XVE-RESET (config 0x700): = 0x00000ffe bit17=0 (hot/fundamental reset decoupled (bench sample; read-only witness))
+POWER: card PMCSR = D3 (0x000b)
+POWER: root port 00:01.0 VEN_8086&DEV_1901 PMCSR = D0 (0x0008) -> rail intact (only D3cold of the port runs _OFF)
+POWER: RTD3 policy = absent (driver default: runtime D3 allowed) - a cleared canary pairs with this line; fix = FAQ #relock-winrtd3 / tools/disable-rtd3.ps1 - EnableRuntimePowerManagement on the adapter driver key
+NVAPI wake unavailable: NvAPI_Initialize failed (0xfffffffa)
+BAR0: f6000000
+BAR0 reads all ones - still degenerate after GC6 wake attempt: device D3 / MEM decode off / driver unbound; nothing to diagnose
+driver service removed (remove-when-done)

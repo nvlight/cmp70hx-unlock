@@ -239,6 +239,64 @@ if [ "${GR_TOPOLOGY:-0}" = "1" ]; then
                                -DCHIP_SIZE_SCAN=1 -DFX_DIAG_GR_TOPOLOGY=1
 fi
 
+# Read-only fuse-row dump (SM48 Phase 4 prep): CMD_READ only, two passes
+# with in-loader verify.  Absent from the release build.
+#
+#   FUSEROWS=1 BLOBS=/path/to/blobs bash build.sh
+if [ "${FUSEROWS:-0}" = "1" ]; then
+    build_one unlock_fuserows  -DRELEASE_BUILD -DMULTI_CARD -DPCIE_GEN2_REJOIN \
+                               -DFULL_NOGEN2 -DGEN2_LINK_TRY -DRENDER_MASKS \
+                               -DCHIP_SIZE_SCAN=1 -DFX_DIAG_GR_TOPOLOGY=1 \
+                               -DFX_DIAG_FUSEROWS=1
+fi
+
+# SW-IFF host-path test (SM48 Phase 4 prep): one overlay slot write and
+# readback, window restored before the final FLR.  No replay happens.
+#
+#   SWIFFTEST=1 BLOBS=/path/to/blobs bash build.sh
+if [ "${SWIFFTEST:-0}" = "1" ]; then
+    build_one unlock_swifftest -DRELEASE_BUILD -DMULTI_CARD -DPCIE_GEN2_REJOIN \
+                               -DFULL_NOGEN2 -DGEN2_LINK_TRY -DRENDER_MASKS \
+                               -DCHIP_SIZE_SCAN=1 -DFX_DIAG_GR_TOPOLOGY=1 \
+                               -DSM48_SWIFFTEST=1
+fi
+
+# SW-IFF arm (SM48 Phase 4): 62 overlay slots interleaved via the
+# loader's own bendy2 payload (prepatched shot#1 + noflr shot#2 per
+# slot).  The earlier falcgen-template variant is retired: ga102 chains
+# do not fire on this GA104 booter (arm-r0, witness=0).
+#
+#   SWIFFARM=1 BLOBS=/path/to/blobs bash build.sh
+if [ "${SWIFFARM:-0}" = "1" ]; then
+    build_one unlock_swiffarm -DRELEASE_BUILD -DMULTI_CARD -DPCIE_GEN2_REJOIN \
+                               -DFULL_NOGEN2 -DGEN2_LINK_TRY -DRENDER_MASKS \
+                               -DCHIP_SIZE_SCAN=1 -DFX_DIAG_GR_TOPOLOGY=1 \
+                               -DSM48_SWIFFARM=1
+fi
+
+# SW-IFF interleaved test v2 (SM48 Phase 4): bendy2 V67 shot writes
+# FUSEWDATA, host commits the overlay slot.  No falcgen blobs needed.
+#
+#   SWIFF2=1 BLOBS=/path/to/blobs bash build.sh
+if [ "${SWIFF2:-0}" = "1" ]; then
+    build_one unlock_swiff2    -DRELEASE_BUILD -DMULTI_CARD -DPCIE_GEN2_REJOIN \
+                               -DFULL_NOGEN2 -DGEN2_LINK_TRY -DRENDER_MASKS \
+                               -DCHIP_SIZE_SCAN=1 -DFX_DIAG_GR_TOPOLOGY=1 \
+                               -DSM48_SWIFF2=1
+fi
+
+# SM48 Phase 2 volatile probe: one host-MMIO shadow write (GPC2.TPC0)
+# bracketed by the read-only census snapshots.  Absent from the release
+# build; writes no fuse rows.  See docs/SM48-RESEARCH.md Phase 2.
+#
+#   SM48_PROBE=1 BLOBS=/path/to/blobs bash build.sh
+if [ "${SM48_PROBE:-0}" = "1" ]; then
+    build_one unlock_sm48probe -DRELEASE_BUILD -DMULTI_CARD -DPCIE_GEN2_REJOIN \
+                               -DFULL_NOGEN2 -DGEN2_LINK_TRY -DRENDER_MASKS \
+                               -DCHIP_SIZE_SCAN=1 -DFX_DIAG_GR_TOPOLOGY=1 \
+                               -DSM48_PROBE=1
+fi
+
 # Read-only GA104 Resizable BAR/XVE/bridge aperture census. The ordinary
 # release target above is still built first and receives neither this code nor
 # its RBPROBE strings.
