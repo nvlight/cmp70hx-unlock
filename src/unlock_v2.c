@@ -15807,6 +15807,31 @@ efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
     Print(L"\n=== NVIDIA %s Unlock — PCI 10de:%04X, FB 0x%llX (%d МБ) ===\n",
           TARGET_NAME, (INTN)TARGET_PCI_DEV, TARGET_FB_SIZE,
           (INTN)(TARGET_FB_SIZE >> 20));
+    /* REENTRY (early): повторный вход в том же цикле загрузки (прошивка
+     * выполнила нас снова после возврата из первого прогона) ловится
+     * ЗДЕСЬ, до log_init: иначе второй вход платит полную цену пробы
+     * тома/скана и зонда карт, и passthrough у поздней проверки почти
+     * не экономит времени. Условие то же: SS0/SS1 уже разлочены —
+     * холодный POST их стирает, возврат в прошивку без POST сохраняет.
+     * Без mc_pick: он печатает «Unlocking...», а здесь анлока не будет.
+     * Список карт ниже переищется с нуля (g_mcCount сбрасывается). */
+#ifdef MULTI_CARD
+    find_all_cmp90hx();
+    if (g_mcCount > 0) {
+        gRb = g_mcCards[0].rb;
+        gBus = g_mcCards[0].bus;
+        gDev = g_mcCards[0].dev;
+        gFn = g_mcCards[0].fn;
+        gBar0Base = cfg_read32(0x10) & ~0xF;
+        if (gBar0Base != 0) {
+            enable_mem_decode();
+            if (!g_gen2Fire && is_unlocked()) {
+                Print(L"REENTRY (early): карта уже разлочена в этом цикле — passthrough\n");
+                return EFI_SUCCESS;
+            }
+        }
+    }
+#endif
     log_init(ImageHandle);
     /* v3.16: часы включаются ЗДЕСЬ, а не позже.
      *
@@ -15871,6 +15896,8 @@ efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 #ifdef MULTI_CARD
     {
         BOOLEAN have = FALSE;
+        g_mcCount = 0;   /* find_all не сбрасывает счётчик сам: ранняя
+                          * REENTRY-проба выше уже перечисляла карты */
         find_all_cmp90hx();
         /* зонд КАЖДОЙ найденной функции ДО выбора карты: на машине с
          * одной физической картой перечисление иногда даёт две функции
