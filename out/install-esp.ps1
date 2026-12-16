@@ -404,12 +404,24 @@ try {
     # fallback backup must exist before we ever touch \EFI\Boot\bootx64.efi
     if ((Test-Path -LiteralPath $bootDst) -and (Get-MD5 $bootDst) -ne $srcMd5) {
         if (Test-Path -LiteralPath $bootBak) {
-            Die "$bootBak already exists - refusing to overwrite the first backup of the original fallback loader."
+            # Reinstall of our own previous build: .bak already holds the
+            # original fallback from the first install - keep it, and only
+            # overwrite bootDst when it is recognisably a previous 70HX
+            # install (markers), never a foreign loader.
+            $curBytes = [IO.File]::ReadAllBytes($bootDst)
+            $curText = [Text.Encoding]::ASCII.GetString($curBytes) + "`n" +
+                       [Text.Encoding]::Unicode.GetString($curBytes)
+            if ($curText.Contains('CMP 70HX (GA104)') -and $curText.Contains('70HXLOG.DAT')) {
+                Warn "fallback bootx64.efi is a previous 70HX install; keeping existing .70hx.bak, updating in place"
+            } else {
+                Die "$bootBak already exists - refusing to overwrite the first backup of the original fallback loader."
+            }
+        } else {
+            Copy-Item -LiteralPath $bootDst -Destination $bootBak -Force
+            if ((Get-MD5 $bootDst) -ne (Get-MD5 $bootBak)) { Die "backup copy of bootx64.efi failed md5 check" }
+            $script:written = $true
+            Good "original fallback backed up to bootx64.efi.70hx.bak"
         }
-        Copy-Item -LiteralPath $bootDst -Destination $bootBak -Force
-        if ((Get-MD5 $bootDst) -ne (Get-MD5 $bootBak)) { Die "backup copy of bootx64.efi failed md5 check" }
-        $script:written = $true
-        Good "original fallback backed up to bootx64.efi.70hx.bak"
     }
 
     # ------------------------------------------------------------ deploy files

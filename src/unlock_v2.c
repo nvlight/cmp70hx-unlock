@@ -14044,10 +14044,30 @@ esp_log_write_seq(UINTN size, CONST UINT8 *src)
 {
     while (size) {
         UINT64 inClus = g_logFileOff - g_logClusFileOff;
-        UINTN chunk = (UINTN)(g_logClusBytes - inClus);
+        UINT64 runAvail = (UINT64)g_logClusBytes - inClus;
         UINT64 byteOff;
+        UINTN chunk;
         EFI_STATUS st;
-        if (chunk > size) chunk = size;
+        /* Коалесценция contiguous-кластеров: цепочка предвыделенного
+         * файла обычно идёт подряд, и один WriteBlocks на весь
+         * непрерывный отрезок (до 256 КиБ) вместо одного на кластер
+         * кратно дешевле. Без этого обнуление 4 МиБ на ESP кластерами
+         * по 4 КиБ = 1024 вызова, тогда как raw-USB путь очищает
+         * свою область блоками по 32 КиБ. */
+        {
+            UINT32 c = g_logCurClus;
+            while (runAvail < (UINT64)size && runAvail < 262144ULL) {
+                UINT32 nxt;
+                st = cmp90_fat_next(g_logBio, g_logPartLba, g_logBpb, c, &nxt);
+                if (EFI_ERROR(st) || nxt != c + 1) break;
+                c = nxt;
+                runAvail += g_logClusBytes;
+            }
+        }
+        chunk = size;
+        if ((UINT64)chunk > runAvail) chunk = (UINTN)runAvail;
+        chunk &= ~(UINTN)511;
+        if (chunk == 0) return EFI_INVALID_PARAMETER;
         byteOff = (UINT64)g_logDataOff +
                   (UINT64)(g_logCurClus - 2) * g_logClusBytes + inClus;
         st = esp_bio_write(g_logBio, g_logPartLba, byteOff, chunk, src);
@@ -14055,7 +14075,7 @@ esp_log_write_seq(UINTN size, CONST UINT8 *src)
         g_logFileOff += chunk;
         src += chunk;
         size -= chunk;
-        if (size && g_logFileOff >= g_logClusFileOff + g_logClusBytes) {
+        while (size && g_logFileOff >= g_logClusFileOff + g_logClusBytes) {
             UINT32 nxt;
             st = cmp90_fat_next(g_logBio, g_logPartLba, g_logBpb,
                                 g_logCurClus, &nxt);
@@ -14113,21 +14133,27 @@ esp_log_read_at(UINT64 off, UINTN size, UINT8 *dest)
 
 /* обнулить весь предвыделенный файл: аналог очистки raw-области,
  * без неё хвост прошлого прогона примешивается к текущему логу
- * (прецедент с чужими строками разобран в log_clear_area ниже) */
+ * (прецедент с чужими строками разобран в log_clear_area ниже).
+ * Буфер 64 КиБ + коалесценция в esp_log_write_seq: 4 МиБ очищаются
+ * десятками WriteBlocks, а не одним на каждый 4-КиБ кластер. */
 static EFI_STATUS
 esp_log_zero_file(void)
 {
-    STATIC UINT8 zeros[4096];
+    /* пул, а не STATIC: 64 КиБ статики уезжают в PE как данные */
+    UINT8 *zeros = cmp90_alloc(65536);
     UINT64 left = g_logFileBytes ? g_logFileBytes : ESP_LOG_BYTES;
-    EFI_STATUS st = esp_log_seek(0);
-    if (EFI_ERROR(st)) return st;
-    while (left) {
-        UINTN chunk = (left > sizeof(zeros)) ? sizeof(zeros) : (UINTN)left;
+    EFI_STATUS st;
+
+    if (!zeros) return EFI_OUT_OF_RESOURCES;
+    SetMem(zeros, 65536, 0);
+    st = esp_log_seek(0);
+    while (!EFI_ERROR(st) && left) {
+        UINTN chunk = (left > 65536) ? 65536 : (UINTN)left;
         st = esp_log_write_seq(chunk, zeros);
-        if (EFI_ERROR(st)) return st;
         left -= chunk;
     }
-    return EFI_SUCCESS;
+    cmp90_free(zeros);
+    return st;
 }
 
 /* записать накопленный сектор; при переполнении — переход к следующему,
@@ -14961,9 +14987,18 @@ log_start_esp(EFI_BLOCK_IO_PROTOCOL *bio, UINT64 partLba,
     }
 }
 
-/* Попытка ESP-sink с тома загрузки. TRUE = лог включён, сырой путь
- * не нужен. FALSE печатает причину — тихий откат запрещён. */
-static BOOLEAN
+/* Попытка ESP-sink. 1 = лог включён; 0 = том с нашим файлом не найден
+ * (дальше — raw USB путь); -1 = том найден, но старт записи не удался
+ * (скан того же тома бесполезен). Тихий откат запрещён: причина
+ * печатается на экран.
+ *
+ * Почему скан после boot-device: DeviceHandle загруженного образа на
+ * этой плате может быть хендлом ЦЕЛОГО диска, а не раздела; проба с
+ * LBA0 по GPT тогда честно отвечает «нет сигнатуры FAT», хотя ESP с
+ * нашим файлом — на том же диске (первый запуск с ESP: анлок сработал,
+ * а лог не записался). Паттерн direct+GPT переиспользует
+ * preload_bootmgfw, который на этой плате уже доказано находит ESP. */
+static int
 esp_log_try_boot_device(EFI_HANDLE ImageHandle)
 {
     EFI_LOADED_IMAGE_PROTOCOL *li = NULL;
@@ -14977,20 +15012,98 @@ esp_log_try_boot_device(EFI_HANDLE ImageHandle)
                            &gEfiLoadedImageProtocolGuid, (VOID **)&li);
     if (EFI_ERROR(st) || !li || !li->DeviceHandle) {
         Print(L"[log] ESPLOG: нет LoadedImage/DeviceHandle (%r)\n", st);
-        return FALSE;
+    } else {
+        st = uefi_call_wrapper(BS->HandleProtocol, 3, li->DeviceHandle,
+                               &gEfiBlockIoProtocolGuid, (VOID **)&bio);
+        if (EFI_ERROR(st) || !bio) {
+            Print(L"[log] ESPLOG: на томе загрузки нет BlockIo (%r)\n", st);
+        } else if (esp_log_probe_volume(bio, 0, bpb, &firstClus, &why)) {
+            log_start_esp(bio, 0, bpb, firstClus);
+            return g_logOn ? 1 : -1;
+        } else {
+            Print(L"[log] ESPLOG boot-device: %s (скан всех томов...)\n", why);
+        }
     }
-    st = uefi_call_wrapper(BS->HandleProtocol, 3, li->DeviceHandle,
-                           &gEfiBlockIoProtocolGuid, (VOID **)&bio);
-    if (EFI_ERROR(st) || !bio) {
-        Print(L"[log] ESPLOG: на томе загрузки нет BlockIo (%r)\n", st);
-        return FALSE;
+
+    /* скан всех BlockIo: direct (хендл раздела) + GPT (хендл диска) */
+    {
+        EFI_HANDLE *hs = NULL;
+        UINTN n = 0, i;
+
+        st = uefi_call_wrapper(BS->LocateHandleBuffer, 5, ByProtocol,
+                               &gEfiBlockIoProtocolGuid, NULL, &n, &hs);
+        if (EFI_ERROR(st) || n == 0) {
+            Print(L"[log] ESPLOG: скан BlockIo недоступен (%r)\n", st);
+            return 0;
+        }
+        for (i = 0; i < n; i++) {
+            EFI_BLOCK_IO_PROTOCOL *b2 = NULL;
+            const CHAR16 *why2 = NULL;
+            UINT32 fc2 = 0;
+            UINT64 partLba = 0;
+            STATIC UINT8 bpb2[512];
+
+            if (uefi_call_wrapper(BS->HandleProtocol, 3, hs[i],
+                                  &gEfiBlockIoProtocolGuid, (VOID **)&b2))
+                continue;
+            if (b2 && esp_log_probe_volume(b2, 0, bpb2, &fc2, &why2)) {
+                Print(L"[log] ESPLOG scan handle=%d partLba=0 (direct)\n",
+                      (INTN)i);
+                log_start_esp(b2, 0, bpb2, fc2);
+                FreePool(hs);
+                return g_logOn ? 1 : -1;
+            }
+            if (!b2 || !b2->Media || b2->Media->LogicalPartition)
+                continue;
+            /* GPT: все ESP-разделы диска по очереди */
+            {
+                STATIC UINT8 hdr[512];
+                /* пул, а не STATIC: 128 КиБ статики уезжают в PE как данные */
+                UINT8 *ents = cmp90_alloc(128 * 1024);
+                UINT64 partEntLba, rdBytes;
+                UINT32 num, esz;
+                UINTN cnt, j;
+
+                if (!ents) continue;
+                if (!EFI_ERROR(cmp90_bio_read(b2, 0, 512, 512, hdr)) &&
+                    CompareMem(hdr, "EFI PART", 8) == 0) {
+                    CopyMem(&partEntLba, hdr + 72, 8);
+                    CopyMem(&num, hdr + 80, 4);
+                    CopyMem(&esz, hdr + 84, 4);
+                    if (num != 0 && num <= 128 && esz >= 128 && esz <= 1024) {
+                        rdBytes = (UINT64)num * esz;
+                        if (rdBytes > 128 * 1024) rdBytes = 128 * 1024;
+                        if (!EFI_ERROR(cmp90_bio_read(b2, 0, partEntLba * 512,
+                                                     (UINTN)rdBytes, ents))) {
+                            cnt = (UINTN)(rdBytes / esz);
+                            for (j = 0; j < cnt; j++) {
+                                UINT8 *e = ents + j * esz;
+                                UINT64 first;
+                                if (CompareMem(e, cmp90EspGuid, 16) != 0) continue;
+                                CopyMem(&first, e + 32, 8);
+                                if (!first) continue;
+                                if (esp_log_probe_volume(b2, first, bpb2, &fc2, &why2)) {
+                                    partLba = first;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                cmp90_free(ents);
+                if (partLba) {
+                    Print(L"[log] ESPLOG scan handle=%d partLba=0x%llx (GPT)\n",
+                          (INTN)i, (UINT64)partLba);
+                    log_start_esp(b2, partLba, bpb2, fc2);
+                    FreePool(hs);
+                    return g_logOn ? 1 : -1;
+                }
+            }
+        }
+        FreePool(hs);
     }
-    if (!esp_log_probe_volume(bio, 0, bpb, &firstClus, &why)) {
-        Print(L"[log] ESPLOG mode=none reason=%s (дальше — raw USB путь)\n", why);
-        return FALSE;
-    }
-    log_start_esp(bio, 0, bpb, firstClus);
-    return g_logOn;
+    Print(L"[log] ESPLOG mode=none (скан томов не нашёл \\EFI\\70HX\\70HXLOG.DAT) — raw USB путь\n");
+    return 0;
 }
 
 static void
@@ -15018,7 +15131,7 @@ log_init(EFI_HANDLE ImageHandle)
     }
 
     /* --- попытка 1.5: лог-файл на ESP тома загрузки (без флешки) --- */
-    if (esp_log_try_boot_device(ImageHandle)) return;
+    if (esp_log_try_boot_device(ImageHandle) == 1) return;
 
     /* --- попытка 2: перебор BlockIo по геометрии флешки --- */
     st = uefi_call_wrapper(BS->LocateHandleBuffer, 5, ByProtocol,
@@ -15087,7 +15200,11 @@ static BOOLEAN cmp90_eqi(const CHAR16 *a, const CHAR16 *b)
     return *a == *b;
 }
 
-/* следующая FAT32-запись таблицы FAT */
+/* следующая FAT32-запись таблицы FAT.
+ * Кэш одного сектора FAT: обходы цепочек из тысяч кластеров (проба
+ * цепочки ESP-лога, обнуление файла, preload bootmgfw) иначе читают
+ * сектор с диска на КАЖДЫЙ кластер, хотя 128 записей делят сектор.
+ * Ключ — (bio, lbaPartStart, bps, сектор): тома не смешиваются. */
 static EFI_STATUS
 cmp90_fat_next(EFI_BLOCK_IO_PROTOCOL *bio, UINT64 lbaPartStart,
                const UINT8 *bpb, UINT32 clus, UINT32 *next)
@@ -15096,9 +15213,34 @@ cmp90_fat_next(EFI_BLOCK_IO_PROTOCOL *bio, UINT64 lbaPartStart,
     UINT32 rsvd = bpb[14] | (bpb[15] << 8);
     UINT32 fatOff = rsvd * bps + clus * 4;
     UINT32 v = 0;
-    EFI_STATUS st = cmp90_bio_read(bio, lbaPartStart, fatOff, 4, &v);
-    if (!EFI_ERROR(st)) *next = v & 0x0FFFFFFFu;
-    return st;
+    EFI_STATUS st;
+    static EFI_BLOCK_IO_PROTOCOL *cacheBio = NULL;
+    static UINT64 cachePart = 0;
+    static UINT32 cacheBps = 0;
+    static UINT64 cacheSec = ~(UINT64)0;
+    static UINT8 cacheBuf[4096];
+    UINT64 sec;
+    UINT32 secOff;
+
+    if (bps == 0 || bps > sizeof(cacheBuf)) {
+        st = cmp90_bio_read(bio, lbaPartStart, fatOff, 4, &v);
+        if (!EFI_ERROR(st)) *next = v & 0x0FFFFFFFu;
+        return st;
+    }
+    sec = fatOff / bps;
+    secOff = fatOff % bps;
+    if (cacheBio != bio || cachePart != lbaPartStart ||
+        cacheBps != bps || cacheSec != sec) {
+        st = cmp90_bio_read(bio, lbaPartStart, sec * (UINT64)bps, bps, cacheBuf);
+        if (EFI_ERROR(st)) return st;
+        cacheBio = bio;
+        cachePart = lbaPartStart;
+        cacheBps = bps;
+        cacheSec = sec;
+    }
+    CopyMem(&v, cacheBuf + secOff, 4);
+    *next = v & 0x0FFFFFFFu;
+    return EFI_SUCCESS;
 }
 
 /* поиск компонента пути в каталоге FAT32 (с поддержкой LFN).

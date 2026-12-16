@@ -1,0 +1,58 @@
+CMP 70HX ESP install manifest 20261216-215108
+entry label: CMP 70HX Unlock
+esp: disk 0 partition 2
+efi md5: 904FEF930B1C3D1FDDEA86CF3E6961FB size 696320
+mode: BootNextOnly
+
+--- bcdedit /enum firmware (before) ---
+
+Firmware Boot Manager
+---------------------
+identifier              {fwbootmgr}
+displayorder            {723d4242-aff6-11ee-b20b-e2213d0fdf42}
+                        {bootmgr}
+                        {723d4241-aff6-11ee-b20b-e2213d0fdf42}
+timeout                 1
+
+Windows Boot Manager
+--------------------
+identifier              {723d4241-aff6-11ee-b20b-e2213d0fdf42}
+device                  partition=Z:
+path                    \EFI\50HX\50HXUNLK.EFI
+description             50HX Unlock
+locale                  en-us
+inherit                 {globalsettings}
+default                 {current}
+resumeobject            {723d423c-aff6-11ee-b20b-e2213d0fdf42}
+displayorder            {current}
+toolsdisplayorder       {memdiag}
+timeout                 3
+
+Windows Boot Manager
+--------------------
+identifier              {723d4242-aff6-11ee-b20b-e2213d0fdf42}
+device                  partition=Z:
+path                    \EFI\70HX\70HXUNLK.EFI
+description             CMP 70HX Unlock
+locale                  en-us
+inherit                 {globalsettings}
+default                 {current}
+resumeobject            {723d423c-aff6-11ee-b20b-e2213d0fdf42}
+displayorder            {current}
+toolsdisplayorder       {memdiag}
+timeout                 3
+
+Windows Boot Manager
+--------------------
+identifier              {bootmgr}
+device                  partition=Z:
+path                    \EFI\MICROSOFT\BOOT\BOOTMGFW.EFI
+description             Windows Boot Manager
+locale                  en-us
+inherit                 {globalsettings}
+default                 {current}
+resumeobject            {723d423c-aff6-11ee-b20b-e2213d0fdf42}
+displayorder            {current}
+toolsdisplayorder       {memdiag}
+timeout                 3
+
