@@ -14874,6 +14874,19 @@ esp_log_probe_volume(EFI_BLOCK_IO_PROTOCOL *bio, UINT64 partLba,
         fatsz == 0 || rootClus < 2) {
         *why = L"непригодный FAT32 BPB"; return FALSE;
     }
+    /* настоящий FAT32, а не NTFS с теми же байтами 510..511: без этого
+     * скан томов бродит по «каталогам» чужих ФС. FilSysType по 0x52 —
+     * тот же признак, что использует log_stick_ok для флешки. */
+    if (CompareMem(bpb + 82, "FAT32   ", 8) != 0) {
+        *why = L"нет строки FAT32 в BPB (не FAT32-том)"; return FALSE;
+    }
+    {
+        UINT32 totSec = bpb[32] | ((UINT32)bpb[33] << 8) |
+                        ((UINT32)bpb[34] << 16) | ((UINT32)bpb[35] << 24);
+        if (totSec == 0 || rootClus >= totSec / spc + 2) {
+            *why = L"root cluster вне тома"; return FALSE;
+        }
+    }
     cur = rootClus;
     for (step = 0; step < 3; step++) {
         st = cmp90_fat_dir_find(bio, partLba, bpb, cur, path[step], &cur, &sz);
@@ -15045,6 +15058,10 @@ esp_log_try_boot_device(EFI_HANDLE ImageHandle)
 
             if (uefi_call_wrapper(BS->HandleProtocol, 3, hs[i],
                                   &gEfiBlockIoProtocolGuid, (VOID **)&b2))
+                continue;
+            /* съёмный носитель не может содержать ESP с нашим файлом —
+             * не тратим на него обходы каталогов */
+            if (b2 && b2->Media && b2->Media->RemovableMedia)
                 continue;
             if (b2 && esp_log_probe_volume(b2, 0, bpb2, &fc2, &why2)) {
                 Print(L"[log] ESPLOG scan handle=%d partLba=0 (direct)\n",
@@ -16011,6 +16028,21 @@ efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
     gBar0Base = cfg_read32(0x10) & ~0xF;
     Print(L"BAR0 = 0x%08x\n", gBar0Base);
     enable_mem_decode();
+    /* REENTRY-passthrough: прошивка могла выполнить нас ПОВТОРНО в том
+     * же цикле загрузки — предварительный BootNext-запуск + та же запись
+     * первой в BootOrder после нашего возврата в прошивку (AMI BDS
+     * начинает перечисление сначала). Селекторы переживают возврат без
+     * POST (на этом построен MULTI_CARD warm-детект выше), а полный
+     * POST их стирает, поэтому совпадение SS0/SS1 на входе = повторный
+     * вход, а не холодная загрузка. Второй полный прогон не нужен:
+     * уходим в done тем же путём, что и успешный первый прогон. */
+    if (!g_gen2Fire && is_unlocked()) {
+        Print(L"REENTRY: карта уже разлочена в этом цикле загрузки — passthrough\n");
+        ulogf(L"REENTRY already unlocked at entry SS0=0x%08x SS1=0x%08x -> passthrough\n",
+              (UINT32)VAL_SS0_UNLOCKED, (UINT32)VAL_SS1_UNLOCKED);
+        log_ms(L"reentry: passthrough detected");
+        goto done;
+    }
 #if REBAR_PROBE
     rebar_probe_run();
 #endif
@@ -17901,7 +17933,38 @@ efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
          * анлок и Gen2-конфиг сохраняются */
         /* v2.99n/o: SFS/StartImage/BootNext ненадёжны на этой плате
          * (No mapping, OpenVolume-висняк, NVRAM-висяк). Возврат в
-         * прошивку: BDS грузит Windows по BootOrder БЕЗ POST */
+         * прошивку: BDS грузит Windows по BootOrder БЕЗ POST.
+         *
+         * ИСКЛЮЧЕНИЕ для загрузки с внутреннего ESP: когда наша запись
+         * стоит ПЕРВОЙ в BootOrder, AMI BDS после возврата выполняет её
+         * СНОВА (предварительный BootNext + перечисление с начала) —
+         * наблюдалось на железе: два полных прогона подряд. Поэтому при
+         * загрузке не со съёмного носителя сначала пробуем прямой
+         * StartImage bootmgfw из ОЗУ (preload отработал до анлока);
+         * ошибка — прежний возврат в прошивку, а повторный вход
+         * перехватит REENTRY-passthrough в начале efi_main. */
+        {
+            EFI_LOADED_IMAGE_PROTOCOL *li2 = NULL;
+            EFI_BLOCK_IO_PROTOCOL *bio2 = NULL;
+            BOOLEAN internalBoot = FALSE;
+
+            if (!EFI_ERROR(uefi_call_wrapper(BS->HandleProtocol, 3, ImageHandle,
+                                             &gEfiLoadedImageProtocolGuid, (VOID **)&li2)) &&
+                li2 && li2->DeviceHandle &&
+                !EFI_ERROR(uefi_call_wrapper(BS->HandleProtocol, 3, li2->DeviceHandle,
+                                             &gEfiBlockIoProtocolGuid, (VOID **)&bio2)) &&
+                bio2 && bio2->Media && !bio2->Media->RemovableMedia)
+                internalBoot = TRUE;
+            if (internalBoot && g_bmBuf && g_bmSize && g_bmDp) {
+                Print(L"ESP-boot: прямой chainload bootmgfw из ОЗУ...\n");
+                ulogf(L"ESPST  internal boot device -> chainload_preloaded attempt\n");
+                log_ms(L"final: ESP chainload attempt");
+                if (!EFI_ERROR(chainload_preloaded(ImageHandle)))
+                    goto done;
+                Print(L"ESP-boot: chainload не удался — возврат в прошивку\n");
+                ulogf(L"ESPST  chainload_preloaded failed -> return to firmware\n");
+            }
+        }
         Print(L"v3.0: возврат в прошивку — Windows по BootOrder без POST\n");
         log_ms(L"final: return to firmware");
         goto done;
