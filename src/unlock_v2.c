@@ -14911,7 +14911,12 @@ esp_log_probe_volume(EFI_BLOCK_IO_PROTOCOL *bio, UINT64 partLba,
     nfats = bpb[16];
     fatsz = bpb[36] | (bpb[37]<<8) | (bpb[38]<<16) | (bpb[39]<<24);
     rootClus = bpb[44] | (bpb[45]<<8) | (bpb[46]<<16) | (bpb[47]<<24);
-    if (bps != 512 || spc == 0 || spc > 128 || nfats == 0 || nfats > 4 ||
+    /* bytes/sector у этого ESP = 4096 (Windows форматнул 300-МиБ ESP
+     * четырёхкилобайтными секторами, кластер = 1 сектор; spc=1):
+     * требовать именно 512 нельзя, поля BPB от bps не зависят, а
+     * cmp90_bio_read и так читает кратно медиаблокам */
+    if (bps == 0 || (bps & (bps - 1)) != 0 || bps > 4096 ||
+        spc == 0 || spc > 128 || nfats == 0 || nfats > 4 ||
         fatsz == 0 || rootClus < 2) {
         *why = L"непригодный FAT32 BPB"; return FALSE;
     }
