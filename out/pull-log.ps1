@@ -18,7 +18,9 @@ param(
     # Метка для имени файла. По умолчанию — метка времени.
     [string]$Tag = '',
     # Не сохранять копию, только напечатать.
-    [switch]$NoSave
+    [switch]$NoSave,
+    # Лог с ESP системного диска (\EFI\70HX\70HXLOG.DAT), а не с флешки.
+    [switch]$EspFile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -26,7 +28,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $outDir = Join-Path $root 'out'
 
 if (-not $Tag) { $Tag = (Get-Date -Format 'MMdd-HHmmss') }
-$dest = Join-Path $outDir "usb-log-$Tag.txt"
+$dest = Join-Path $outDir "$(if ($EspFile) {'esp-log'} else {'usb-log'})-$Tag.txt"
 
 # Консоль Windows по умолчанию OEM-кодовая, а скрипт печатает по-русски.
 # Форсируем UTF-8, иначе вывод приходит кракозябрами (и в консоль, и в
@@ -36,11 +38,13 @@ try {
     $OutputEncoding           = [Text.Encoding]::UTF8
 } catch { }
 
-Write-Host ("Снимаю лог с флешки (метка '{0}')..." -f $Tag) -ForegroundColor Cyan
+Write-Host ("Снимаю лог ({0}, метка '{1}')..." -f $(if ($EspFile) {'ESP'} else {'флешка'}), $Tag) -ForegroundColor Cyan
 Write-Host ""
 
+$readArgs = @()
+if ($EspFile) { $readArgs += '-EspFile' }
 $text = & powershell -ExecutionPolicy Bypass `
-                      -File (Join-Path $PSScriptRoot 'read-log.ps1') 2>&1 | Out-String
+                      -File (Join-Path $PSScriptRoot 'read-log.ps1') @readArgs 2>&1 | Out-String
 
 if ($LASTEXITCODE -eq 2) {
     Write-Host "Лога на флешке нет (или он не с того загрузчика)." -ForegroundColor Red

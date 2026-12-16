@@ -106,6 +106,27 @@ tag  rollback-2026-10-10
 сборку. **1.0.1 ещё не опубликован:** до тега требуется аппаратная проверка
 готового образа по [`BUILDING.md`](BUILDING.md).
 
+## Работа без флешки (ESP) — экспериментально
+
+Тот же загрузчик можно установить на ESP системного диска: он будет
+выполняться при каждой загрузке без USB и выбора в boot-меню, а лог
+пишет в предвыделенный файл `\EFI\70HX\70HXLOG.DAT` на ESP.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File out\install-esp.ps1 -DryRun
+powershell -ExecutionPolicy Bypass -File out\install-esp.ps1 -BootNextOnly -AllowNewBuild
+out\pull-log.ps1 -EspFile -Tag esp-test
+out\verify-log.ps1 out\esp-log-esp-test.txt
+```
+
+Откат: `out\install-esp.ps1 -Remove`. Первый BootNext-запуск на ESP
+(2026-12-16) показал рабочий анлок, но ESP-лог остался пустым —
+аппаратного PASS на ESP пока нет, поэтому этот путь не является
+эталоном: проверенным остаётся USB-цикл выше. Подробности:
+[`out/BUILDS.md`](out/BUILDS.md), [`KNOWN-ISSUES.md`](KNOWN-ISSUES.md) §52.
+Подробности: [`docs/FLASH-AND-LOG.md`](docs/FLASH-AND-LOG.md),
+[`docs/LOGGING.md`](docs/LOGGING.md).
+
 ## Сборка из исходников
 
 Нужны x86_64 Linux/WSL, GCC 12, gnu-efi, binutils, Python 3 и локально

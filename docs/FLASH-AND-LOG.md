@@ -82,5 +82,40 @@ FAIL: отрицательный результат нужен для истор
 6. `verify-log.ps1` вернул код 0;
 7. загруженный USB совпал с образом/EFI через `-CompareOnly`.
 
+## Установка на ESP (без флешки)
+
+`out\install-esp.ps1` ставит тот же `unlock_v3r.efi` на ESP системного
+диска: `\EFI\70HX\70HXUNLK.EFI`, предвыделенный `\EFI\70HX\70HXLOG.DAT`,
+fallback `\EFI\Boot\bootx64.efi` (оригинал — в `bootx64.efi.70hx.bak`),
+запись «CMP 70HX Unlock» в BCD. `bootmgfw.efi` не трогается; до записей
+делается `bcdedit /export` и манифест в `out\`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File out\install-esp.ps1 -DryRun
+# первый прогон на новой плате — только одна загрузка:
+powershell -ExecutionPolicy Bypass -File out\install-esp.ps1 -BootNextOnly -AllowNewBuild
+# после PASS-результата:
+powershell -ExecutionPolicy Bypass -File out\install-esp.ps1 -AllowNewBuild
+# откат:
+powershell -ExecutionPolicy Bypass -File out\install-esp.ps1 -Remove
+```
+
+Лог снимается с ESP тем же путём, что с флешки, только с ключом `-EspFile`:
+
+```powershell
+out\pull-log.ps1 -EspFile -Tag <метка>
+out\verify-log.ps1 out\esp-log-<метка>.txt
+```
+
+Требования те же (Secure Boot/CSM/Fast Boot выкл., Above 4G вкл.) плюс
+свободное место на ESP. Если машина не загружается после установки —
+восстановление Windows Recovery описано в заголовке `install-esp.ps1`.
+
+Первый BootNext-прогон (2026-12-16, загрузка 19:22:33): анлок сработал,
+но ESP-лог пуст — `pull-log -EspFile` код 2, PASS нет (см.
+`KNOWN-ISSUES.md` §52 и запись в `out/BUILDS.md`). Прошивка после
+успешного BootNext сама подняла `CMP 70HX Unlock` первой в BootOrder:
+проверяйте `bcdedit /enum firmware` после первого включения.
+
 Полный формат: [`LOGGING.md`](LOGGING.md). Историческая расширенная процедура:
 [`history/FLASH-AND-LOG.md`](history/FLASH-AND-LOG.md).

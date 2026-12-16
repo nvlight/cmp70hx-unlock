@@ -25,6 +25,13 @@
 #
 # Запуск:
 #     powershell -ExecutionPolicy Bypass -File out\read-log.ps1
+#     powershell -ExecutionPolicy Bypass -File out\read-log.ps1 -EspFile
+
+param(
+    # Лог на ESP системного диска (\EFI\70HX\70HXLOG.DAT) вместо raw-областей флешки.
+    [switch]$EspFile,
+    [string]$EspLetter = ''
+)
 
 $ErrorActionPreference = 'Stop'
 $LBA    = 4000000
@@ -102,13 +109,58 @@ function Read-Raw {
     } finally { $fs.Dispose() }
 }
 
-$disk = Get-StickDisk
-if ($disk.Size -lt ($LBA + $MAXSEC) * $SECTOR) {
-    throw "Флешка меньше, чем область лога."
-}
-Write-Host ""
+if ($EspFile) {
+    # --- источник: предвыделенный файл лога на ESP системного диска ---
+    # Тот же ESP-критерий, что в install-esp.ps1: GPT System-раздел
+    # (тип c12a7328-...). Букву выдаём временно и сразу снимаем.
+    if ($EspLetter) {
+        $espPart = Get-Partition -DriveLetter ($EspLetter.TrimEnd(':')) -ErrorAction Stop
+    } else {
+        $cands = @(Get-Partition | Where-Object { $_.GPTType -match 'c12a7328' -or $_.Type -eq 'System' })
+        if ($cands.Count -ne 1) {
+            throw "ESP кандидатов: $($cands.Count). Укажите -EspLetter X: явно."
+        }
+        $espPart = $cands[0]
+    }
+    $addedLetter = $false
+    $letter = $null
+    foreach ($p in @($espPart.AccessPaths)) {
+        if ($p -match '^([A-Z]):\\?$') { $letter = $Matches[1]; break }
+    }
+    if (-not $letter) {
+        for ($i = 90; $i -ge 68; $i--) {
+            $c = [char]$i
+            if (-not (Get-Partition -DriveLetter $c -ErrorAction SilentlyContinue)) {
+                Set-Partition -DiskNumber $espPart.DiskNumber `
+                              -PartitionNumber $espPart.PartitionNumber `
+                              -NewDriveLetter $c -ErrorAction Stop
+                $letter = [string]$c
+                $addedLetter = $true
+                break
+            }
+        }
+    }
+    if (-not $letter) { throw "Нет свободной буквы для временного монтирования ESP." }
+    $logPath = "$letter`:\EFI\70HX\70HXLOG.DAT"
+    try {
+        if (-not (Test-Path -LiteralPath $logPath)) {
+            throw "Лог-файла на ESP нет: $logPath. Установщик: out\install-esp.ps1"
+        }
+        $raw = [IO.File]::ReadAllBytes($logPath)
+        Write-Host "ESP-лог: $logPath ($($raw.Length) байт)"
+    } finally {
+        if ($addedLetter) { & mountvol.exe ($letter + ':') /D 2>&1 | Out-Null }
+    }
+    $MAXSEC = [int]($raw.Length / $SECTOR)
+} else {
+    $disk = Get-StickDisk
+    if ($disk.Size -lt ($LBA + $MAXSEC) * $SECTOR) {
+        throw "Флешка меньше, чем область лога."
+    }
+    Write-Host ""
 
-$raw = Read-Raw -DiskNo $disk.Number -Offset ($LBA * $SECTOR) -Len ($MAXSEC * $SECTOR)
+    $raw = Read-Raw -DiskNo $disk.Number -Offset ($LBA * $SECTOR) -Len ($MAXSEC * $SECTOR)
+}
 $all = [Text.Encoding]::ASCII.GetString($raw)
 
 # --- главная проверка: без магии читать нечего ---

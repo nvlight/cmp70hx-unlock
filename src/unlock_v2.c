@@ -13915,6 +13915,38 @@ static void cmp90_free(VOID *p)
  * потому что точки вызова (FWSEC-стадии) идут раньше по файлу. */
 static void ulogf(const CHAR16 *fmt, ...);
 static void log_flush_sector(BOOLEAN force);
+/* Прототипы SFS-free FAT/BlockIo-хелперов (определены ниже, после блока
+ * логирования): ESP-sink лога переиспользует этот же путь чтения/записи. */
+static EFI_STATUS cmp90_bio_read(EFI_BLOCK_IO_PROTOCOL *bio, UINT64 lbaPartStart,
+                                 UINT64 byteOff, UINTN size, VOID *dest);
+static EFI_STATUS cmp90_fat_next(EFI_BLOCK_IO_PROTOCOL *bio, UINT64 lbaPartStart,
+                                 const UINT8 *bpb, UINT32 clus, UINT32 *next);
+static EFI_STATUS cmp90_fat_dir_find(EFI_BLOCK_IO_PROTOCOL *bio, UINT64 lbaPartStart,
+                                     const UINT8 *bpb, UINT32 dirClus,
+                                     const CHAR16 *name, UINT32 *outClus,
+                                     UINT64 *outSize);
+/* ESP-sink: лог пишется в предвыделенный установщиком файл
+ * \EFI\70HX\70HXLOG.DAT на системном ESP своим BlockIo/FAT-писателем
+ * (SimpleFileSystem на целевой плате вешает прошивку). Файл создаёт
+ * Windows-установщик заданного размера, заполненный нулями: его
+ * кластеры уже зарезервированы FAT, поэтому EFI правит только данные
+ * файла по его цепочке кластеров и НЕ трогает FAT/каталог/размер.
+ * Raw-USB sink (LOG_LBA) остаётся запасным путём для запуска с флешки
+ * и никогда не выбирается для GPT-диска: log_stick_ok() требует точную
+ * USB-геометрию (MBR 0xEF @LBA 2048). */
+#define ESP_LOG_BYTES 4194304ULL
+static UINT64  g_logFileBytes = 0;   /* фактический размер предвыделенного файла */
+static BOOLEAN g_logEspFile = FALSE;
+static UINT64  g_logPartLba = 0;
+static UINT8   g_logBpb[512];
+static UINT32  g_logFirstClus = 0;
+static UINT32  g_logCurClus = 0;
+static UINT64  g_logClusFileOff = 0;   /* смещение файла для g_logCurClus */
+static UINT64  g_logFileOff = 0;       /* следующая позиция последовательной записи */
+static UINT32  g_logDataOff = 0;       /* байтовое смещение области данных FAT32 */
+static UINT32  g_logClusBytes = 0;
+static EFI_STATUS esp_log_seek(UINT64 off);
+static EFI_STATUS esp_log_write_seq(UINTN size, CONST UINT8 *src);
 /* Всё, что раньше уходило только в Print() на экран, теперь ещё и
  * пишется на флешку СЫРЫМИ СЕКТОРАМИ через BlockIo.
  *
@@ -13968,6 +14000,136 @@ static UINT32  g_logSec  = 1;     /* 0-й сектор — заголовок */
 static UINTN   g_logFill = 0;
 static BOOLEAN g_logOn   = FALSE;
 
+/* ==== ESP-FILE SINK: последовательная запись по цепочке кластеров ====
+ * Все записи кратны 512 и выровнены по сектору (кластер FAT32 кратен
+ * сектору, g_logDataOff кратен сектору), поэтому bounce-буфер не нужен:
+ * WriteBlocks идёт напрямую по диапазону внутри тома. Дальше цепочки
+ * предвыделенного файла не пишем никогда — конец цепочки до конца
+ * диапазона = ошибка, sink отключается вызывающим кодом. */
+static EFI_STATUS
+esp_bio_write(EFI_BLOCK_IO_PROTOCOL *bio, UINT64 partLba,
+              UINT64 byteOff, UINTN size, CONST UINT8 *src)
+{
+    if ((byteOff & 511) || (size & 511)) return EFI_INVALID_PARAMETER;
+    return uefi_call_wrapper(bio->WriteBlocks, 5, bio, bio->Media->MediaId,
+                             partLba + byteOff / 512, size, (VOID *)src);
+}
+
+static EFI_STATUS
+esp_log_seek(UINT64 off)
+{
+    UINT32 clus = g_logFirstClus;
+    UINT64 clusOff = 0;
+    UINTN guard;
+    if (!g_logFirstClus || g_logClusBytes == 0) return EFI_NOT_READY;
+    for (guard = 0; guard < 1000000; guard++) {
+        UINT32 nxt;
+        EFI_STATUS st;
+        if (off < clusOff + g_logClusBytes) {
+            g_logCurClus = clus;
+            g_logClusFileOff = clusOff;
+            g_logFileOff = off;
+            return EFI_SUCCESS;
+        }
+        st = cmp90_fat_next(g_logBio, g_logPartLba, g_logBpb, clus, &nxt);
+        if (EFI_ERROR(st) || nxt < 2 || nxt >= 0x0FFFFFF8) return EFI_END_OF_FILE;
+        clus = nxt;
+        clusOff += g_logClusBytes;
+    }
+    return EFI_END_OF_FILE;
+}
+
+static EFI_STATUS
+esp_log_write_seq(UINTN size, CONST UINT8 *src)
+{
+    while (size) {
+        UINT64 inClus = g_logFileOff - g_logClusFileOff;
+        UINTN chunk = (UINTN)(g_logClusBytes - inClus);
+        UINT64 byteOff;
+        EFI_STATUS st;
+        if (chunk > size) chunk = size;
+        byteOff = (UINT64)g_logDataOff +
+                  (UINT64)(g_logCurClus - 2) * g_logClusBytes + inClus;
+        st = esp_bio_write(g_logBio, g_logPartLba, byteOff, chunk, src);
+        if (EFI_ERROR(st)) return st;
+        g_logFileOff += chunk;
+        src += chunk;
+        size -= chunk;
+        if (size && g_logFileOff >= g_logClusFileOff + g_logClusBytes) {
+            UINT32 nxt;
+            st = cmp90_fat_next(g_logBio, g_logPartLba, g_logBpb,
+                                g_logCurClus, &nxt);
+            if (EFI_ERROR(st) || nxt < 2 || nxt >= 0x0FFFFFF8)
+                return EFI_END_OF_FILE;
+            g_logCurClus = nxt;
+            g_logClusFileOff += g_logClusBytes;
+        }
+    }
+    return EFI_SUCCESS;
+}
+
+/* чтение по смещению файла обходом цепочки от первого кластера;
+ * используется один раз для readback-проверки заголовка после старта */
+static EFI_STATUS
+esp_log_read_at(UINT64 off, UINTN size, UINT8 *dest)
+{
+    UINT32 clus = g_logFirstClus;
+    UINT64 clusOff = 0;
+    UINTN guard;
+    if (!g_logFirstClus || g_logClusBytes == 0) return EFI_NOT_READY;
+    for (guard = 0; guard < 1000000; guard++) {
+        UINT32 nxt;
+        EFI_STATUS st;
+        if (off < clusOff + g_logClusBytes) break;
+        st = cmp90_fat_next(g_logBio, g_logPartLba, g_logBpb, clus, &nxt);
+        if (EFI_ERROR(st) || nxt < 2 || nxt >= 0x0FFFFFF8) return EFI_END_OF_FILE;
+        clus = nxt;
+        clusOff += g_logClusBytes;
+    }
+    while (size) {
+        UINT64 inClus = off - clusOff;
+        UINTN chunk = (UINTN)(g_logClusBytes - inClus);
+        UINT64 byteOff;
+        EFI_STATUS st;
+        if (chunk > size) chunk = size;
+        byteOff = (UINT64)g_logDataOff +
+                  (UINT64)(clus - 2) * g_logClusBytes + inClus;
+        st = cmp90_bio_read(g_logBio, g_logPartLba, byteOff, chunk, dest);
+        if (EFI_ERROR(st)) return st;
+        off += chunk;
+        dest += chunk;
+        size -= chunk;
+        if (size && off >= clusOff + g_logClusBytes) {
+            UINT32 nxt;
+            st = cmp90_fat_next(g_logBio, g_logPartLba, g_logBpb, clus, &nxt);
+            if (EFI_ERROR(st) || nxt < 2 || nxt >= 0x0FFFFFF8)
+                return EFI_END_OF_FILE;
+            clus = nxt;
+            clusOff += g_logClusBytes;
+        }
+    }
+    return EFI_SUCCESS;
+}
+
+/* обнулить весь предвыделенный файл: аналог очистки raw-области,
+ * без неё хвост прошлого прогона примешивается к текущему логу
+ * (прецедент с чужими строками разобран в log_clear_area ниже) */
+static EFI_STATUS
+esp_log_zero_file(void)
+{
+    STATIC UINT8 zeros[4096];
+    UINT64 left = g_logFileBytes ? g_logFileBytes : ESP_LOG_BYTES;
+    EFI_STATUS st = esp_log_seek(0);
+    if (EFI_ERROR(st)) return st;
+    while (left) {
+        UINTN chunk = (left > sizeof(zeros)) ? sizeof(zeros) : (UINTN)left;
+        st = esp_log_write_seq(chunk, zeros);
+        if (EFI_ERROR(st)) return st;
+        left -= chunk;
+    }
+    return EFI_SUCCESS;
+}
+
 /* записать накопленный сектор; при переполнении — переход к следующему,
  * при конце области — молча начинаем сначала (лог круговой) */
 static void
@@ -14006,9 +14168,12 @@ log_flush_sector(BOOLEAN force)
         if (nsec == 0) nsec = 1;
         if (nsec > LOG_BATCH_SECS) nsec = LOG_BATCH_SECS;
         while (g_logFill < nsec * 512) g_logBuf[g_logFill++] = 0;
-        st = uefi_call_wrapper(g_logBio->WriteBlocks, 5, g_logBio,
-                               g_logBio->Media->MediaId,
-                               LOG_LBA + g_logSec, nsec * 512, g_logBuf);
+        if (g_logEspFile)
+            st = esp_log_write_seq(nsec * 512, g_logBuf);
+        else
+            st = uefi_call_wrapper(g_logBio->WriteBlocks, 5, g_logBio,
+                                   g_logBio->Media->MediaId,
+                                   LOG_LBA + g_logSec, nsec * 512, g_logBuf);
         if (EFI_ERROR(st)) {
             /* v3.48: ОТКАЗ ЗАПИСИ ОБЪЯВЛЯЕТСЯ НА КОНСОЛИ.
              *
@@ -14047,11 +14212,19 @@ log_flush_sector(BOOLEAN force)
              * согласовывалось с наблюдаемым. */
             if (g_logFlushFails == 0) {
                 CHAR16 m[224];
-                UnicodeSPrint(m, sizeof(m),
-                              L"LOG WRITE FAILED at LBA %d (log sec %d), "
-                              L"%d sectors queued - logging OFF, rest lost\r\n",
-                              (INTN)(LOG_LBA + (UINT64)g_logSec),
-                              (INTN)g_logSec, (INTN)nsec);
+                if (g_logEspFile)
+                    UnicodeSPrint(m, sizeof(m),
+                                  L"LOG WRITE FAILED esp-file off %d "
+                                  L"(log sec %d), %d sectors queued - "
+                                  L"logging OFF, rest lost\r\n",
+                                  (INTN)(g_logSec * 512), (INTN)g_logSec,
+                                  (INTN)nsec);
+                else
+                    UnicodeSPrint(m, sizeof(m),
+                                  L"LOG WRITE FAILED at LBA %d (log sec %d), "
+                                  L"%d sectors queued - logging OFF, rest lost\r\n",
+                                  (INTN)(LOG_LBA + (UINT64)g_logSec),
+                                  (INTN)g_logSec, (INTN)nsec);
                 fx_console_raw(m);
                 /* В файл - тоже, но это уже вторая попытка: при отказе записи
                  * она может не сработать, и тогда останется только экран. */
@@ -14346,9 +14519,13 @@ unlock_verdict_print_screen(void)
                   L"  SS0/SS1 = 0x%08x / 0x%08x    GFX_SPEED_SELECT = 0x%08x\n",
                   ss0, ss1, gfx);
     fx_console_raw(b);
-    UnicodeSPrint(b, sizeof(b),
-                  L"  log: out\\pull-log.ps1    full log on stick LBA %d..%d\n",
-                  (INTN)LOG_LBA, (INTN)(LOG_LBA + LOG_SECTORS - 1));
+    if (g_logEspFile)
+        UnicodeSPrint(b, sizeof(b),
+                      L"  log: out\\pull-log.ps1 -EspFile  ESP \\EFI\\70HX\\70HXLOG.DAT\n");
+    else
+        UnicodeSPrint(b, sizeof(b),
+                      L"  log: out\\pull-log.ps1    full log on stick LBA %d..%d\n",
+                      (INTN)LOG_LBA, (INTN)(LOG_LBA + LOG_SECTORS - 1));
     fx_console_raw(b);
     UnicodeSPrint(b, sizeof(b), L"" VERDICT_RULE L"\n");
     fx_console_raw(b);
@@ -14514,6 +14691,7 @@ static void
 log_store_ptr(EFI_BLOCK_IO_PROTOCOL *bio, UINT32 next)
 {
     UINT8 buf[512];
+    if (g_logEspFile) return;   /* ESP-файл всегда стартует с сектора 1 после обнуления */
     SetMem(buf, 512, 0);
     CopyMem(buf, LOG_PTR_MAGIC, 4);
     buf[4] = (UINT8)(next & 0xFF);
@@ -14529,6 +14707,7 @@ log_load_ptr(EFI_BLOCK_IO_PROTOCOL *bio)
 {
     UINT8 buf[512];
     UINT32 next;
+    if (g_logEspFile) return 1;
     EFI_STATUS st = uefi_call_wrapper(bio->ReadBlocks, 3, bio,
                                       LOG_LBA, 512, buf);
     if (EFI_ERROR(st)) return 1;
@@ -14632,6 +14811,188 @@ log_start(EFI_BLOCK_IO_PROTOCOL *bio, UINT32 lba, const CHAR16 *how)
         Print(L"[log] ВНИМАНИЕ: контрольная запись НЕ прошла — лог недоступен\n");
 }
 
+/* Проверить том как ESP с нашим предвыделенным лог-файлом.
+ * Вызывается только для тома загрузки (DeviceHandle образа): там мы
+ * физически можем оказаться, только если прошивка загрузила нас с
+ * системного ESP. USB-флешка этого файла не содержит и честно
+ * отклоняется здесь, дальше работает прежний raw-путь. */
+static BOOLEAN
+esp_log_probe_volume(EFI_BLOCK_IO_PROTOCOL *bio, UINT64 partLba,
+                     UINT8 *bpbOut, UINT32 *firstClusOut,
+                     const CHAR16 **why)
+{
+    STATIC UINT8 bpb[512];
+    UINT32 bps, spc, rsvd, nfats, fatsz, rootClus;
+    UINT32 cur, dir70 = 0, fileFirst = 0, tmpClus = 0;
+    UINT64 sz = 0, tmpSize = 0;
+    UINT32 clusBytes, needClus, cnt, c;
+    UINTN guard;
+    int step;
+    EFI_STATUS st;
+    static const CHAR16 *path[3] = { L"EFI", L"70HX", L"70HXLOG.DAT" };
+
+    if (!bio || !bio->Media) { *why = L"нет BlockIo/Media"; return FALSE; }
+    if (bio->Media->BlockSize != 512) { *why = L"blocksize != 512"; return FALSE; }
+    st = cmp90_bio_read(bio, partLba, 0, 512, bpb);
+    if (EFI_ERROR(st)) { *why = L"не читается BPB"; return FALSE; }
+    if (bpb[510] != 0x55 || bpb[511] != 0xAA) {
+        *why = L"нет сигнатуры FAT (не ESP загрузки?)"; return FALSE;
+    }
+    bps   = bpb[11] | (bpb[12] << 8);
+    spc   = bpb[13];
+    rsvd  = bpb[14] | (bpb[15] << 8);
+    nfats = bpb[16];
+    fatsz = bpb[36] | (bpb[37]<<8) | (bpb[38]<<16) | (bpb[39]<<24);
+    rootClus = bpb[44] | (bpb[45]<<8) | (bpb[46]<<16) | (bpb[47]<<24);
+    if (bps != 512 || spc == 0 || spc > 128 || nfats == 0 || nfats > 4 ||
+        fatsz == 0 || rootClus < 2) {
+        *why = L"непригодный FAT32 BPB"; return FALSE;
+    }
+    cur = rootClus;
+    for (step = 0; step < 3; step++) {
+        st = cmp90_fat_dir_find(bio, partLba, bpb, cur, path[step], &cur, &sz);
+        if (EFI_ERROR(st)) {
+            *why = (step == 2) ? L"лог-файл не найден" : L"каталог 70HX не найден";
+            return FALSE;
+        }
+        if (step < 2 && sz != 0) { *why = L"размер каталога ненулевой"; return FALSE; }
+        if (step == 1) dir70 = cur;
+        if (step == 2) fileFirst = cur;
+    }
+    if (sz < 1048576ULL || sz > 16777216ULL || (sz & 511)) {
+        *why = L"размер лог-файла вне диапазона 1..16 МиБ"; return FALSE;
+    }
+    g_logFileBytes = sz;
+    /* наш собственный EFI рядом — том опознан однозначно */
+    st = cmp90_fat_dir_find(bio, partLba, bpb, dir70, L"70HXUNLK.EFI",
+                            &tmpClus, &tmpSize);
+    if (EFI_ERROR(st) || tmpSize == 0) {
+        *why = L"своего EFI в каталоге 70HX нет"; return FALSE;
+    }
+    /* цепочка кластеров обязана точно соответствовать размеру файла
+     * ДО первой записи: иначе писать будем в чужие кластеры */
+    clusBytes = spc * bps;
+    needClus = (UINT32)((sz + clusBytes - 1) / clusBytes);
+    cnt = 0;
+    c = fileFirst;
+    for (guard = 0; guard < 1000000; guard++) {
+        UINT32 nxt;
+        cnt++;
+        st = cmp90_fat_next(bio, partLba, bpb, c, &nxt);
+        if (EFI_ERROR(st)) { *why = L"FAT не читается в цепочке лога"; return FALSE; }
+        if (cnt == needClus) {
+            if (nxt < 0x0FFFFFF8) { *why = L"цепочка лога длиннее файла"; return FALSE; }
+            break;
+        }
+        if (nxt < 2 || nxt >= 0x0FFFFFF8) {
+            *why = L"цепочка лога короче файла"; return FALSE;
+        }
+        c = nxt;
+    }
+    if (cnt != needClus) { *why = L"длина цепочки лога не совпала"; return FALSE; }
+    CopyMem(bpbOut, bpb, 512);
+    *firstClusOut = fileFirst;
+    return TRUE;
+}
+
+/* Старт ESP-sink: обнулить файл целиком, заголовок — с сектора 1
+ * (сектор 0 файла не используется, как в raw-области). После первой
+ * записи — readback заголовка с диска: записано != легло. */
+static void
+log_start_esp(EFI_BLOCK_IO_PROTOCOL *bio, UINT64 partLba,
+              const UINT8 *bpb, UINT32 firstClus)
+{
+    UINT32 bps, spc, rsvd, nfats, fatsz;
+    EFI_STATUS st;
+
+    CopyMem(g_logBpb, bpb, 512);
+    bps   = bpb[11] | (bpb[12] << 8);
+    spc   = bpb[13];
+    rsvd  = bpb[14] | (bpb[15] << 8);
+    nfats = bpb[16];
+    fatsz = bpb[36] | (bpb[37]<<8) | (bpb[38]<<16) | (bpb[39]<<24);
+    g_logDataOff   = (rsvd + nfats * fatsz) * bps;
+    g_logClusBytes = spc * bps;
+    g_logBio       = bio;
+    g_logPartLba   = partLba;
+    g_logFirstClus = firstClus;
+    g_logEspFile   = TRUE;
+
+    st = esp_log_zero_file();
+    if (EFI_ERROR(st)) {
+        Print(L"[log] ESPLOG: обнуление файла не удалось (%r) — лог только на экран\n", st);
+        g_logEspFile = FALSE; g_logBio = NULL;
+        return;
+    }
+    st = esp_log_seek(512);
+    if (EFI_ERROR(st)) {
+        Print(L"[log] ESPLOG: seek к сектору 1 не удался (%r) — лог только на экран\n", st);
+        g_logEspFile = FALSE; g_logBio = NULL;
+        return;
+    }
+    g_logSec  = 1;
+    g_logFill = 0;
+    g_logOn   = TRUE;
+    Print(L"[log] ESPLOG mode=esp-file partLba=0x%llx "
+          L"file=\\EFI\\70HX\\70HXLOG.DAT bytes=%d\n",
+          partLba, (INTN)(g_logFileBytes ? g_logFileBytes : ESP_LOG_BYTES));
+    log_write(LOG_HDR);
+    ulogf(L"profile=%s pci=10de:%04x fb=0x%llx frts=0x%llx wpr2=0x%08x/0x%08x\n",
+         TARGET_NAME, (INTN)TARGET_PCI_DEV, TARGET_FB_SIZE,
+         TARGET_FRTS_OFFSET, TARGET_WPR2_LO, TARGET_WPR2_HI);
+    ulogf(L"ESPLOG mode=esp-file partLba=0x%llx bytes=%d sec=1 by=boot-device\n",
+          partLba, (INTN)(g_logFileBytes ? g_logFileBytes : ESP_LOG_BYTES));
+    log_write("\n");
+    log_flush_sector(TRUE);
+    if (!g_logOn) {
+        Print(L"[log] ESPLOG: контрольная запись НЕ прошла — лог только на экран\n");
+        g_logEspFile = FALSE; g_logBio = NULL;
+        return;
+    }
+    {
+        STATIC UINT8 rb[512];
+        st = esp_log_read_at(512, 512, rb);
+        if (EFI_ERROR(st) || CompareMem(rb, LOG_HDR, 12) != 0) {
+            Print(L"[log] ESPLOG: readback заголовка не совпал (%r) — лог отключён\n", st);
+            g_logOn = FALSE; g_logEspFile = FALSE; g_logBio = NULL;
+            return;
+        }
+        Print(L"[log] ESPLOG: readback заголовка OK\n");
+    }
+}
+
+/* Попытка ESP-sink с тома загрузки. TRUE = лог включён, сырой путь
+ * не нужен. FALSE печатает причину — тихий откат запрещён. */
+static BOOLEAN
+esp_log_try_boot_device(EFI_HANDLE ImageHandle)
+{
+    EFI_LOADED_IMAGE_PROTOCOL *li = NULL;
+    EFI_BLOCK_IO_PROTOCOL *bio = NULL;
+    STATIC UINT8 bpb[512];
+    UINT32 firstClus = 0;
+    const CHAR16 *why = NULL;
+    EFI_STATUS st;
+
+    st = uefi_call_wrapper(BS->HandleProtocol, 3, ImageHandle,
+                           &gEfiLoadedImageProtocolGuid, (VOID **)&li);
+    if (EFI_ERROR(st) || !li || !li->DeviceHandle) {
+        Print(L"[log] ESPLOG: нет LoadedImage/DeviceHandle (%r)\n", st);
+        return FALSE;
+    }
+    st = uefi_call_wrapper(BS->HandleProtocol, 3, li->DeviceHandle,
+                           &gEfiBlockIoProtocolGuid, (VOID **)&bio);
+    if (EFI_ERROR(st) || !bio) {
+        Print(L"[log] ESPLOG: на томе загрузки нет BlockIo (%r)\n", st);
+        return FALSE;
+    }
+    if (!esp_log_probe_volume(bio, 0, bpb, &firstClus, &why)) {
+        Print(L"[log] ESPLOG mode=none reason=%s (дальше — raw USB путь)\n", why);
+        return FALSE;
+    }
+    log_start_esp(bio, 0, bpb, firstClus);
+    return g_logOn;
+}
+
 static void
 log_init(EFI_HANDLE ImageHandle)
 {
@@ -14655,6 +15016,9 @@ log_init(EFI_HANDLE ImageHandle)
     } else {
         Print(L"[log] нет EFI_LOADED_IMAGE_PROTOCOL (%r)\n", st);
     }
+
+    /* --- попытка 1.5: лог-файл на ESP тома загрузки (без флешки) --- */
+    if (esp_log_try_boot_device(ImageHandle)) return;
 
     /* --- попытка 2: перебор BlockIo по геометрии флешки --- */
     st = uefi_call_wrapper(BS->LocateHandleBuffer, 5, ByProtocol,
@@ -17472,8 +17836,11 @@ done:
          * «разблокировано» там, где графика не поднялась. Вместо неё -
          * значение селектора, на котором вердикт и построен. */
         Print(L" GFX_SPEED_SEL 0x%08x\n", g_snapGfx);
-        Print(L" лог          флешка, LBA %d..%d  ->  out\\read-log.ps1\n",
-              (INTN)LOG_LBA, (INTN)(LOG_LBA + LOG_SECTORS - 1));
+        if (g_logEspFile)
+            Print(L" лог          ESP \\EFI\\70HX\\70HXLOG.DAT  ->  out\\read-log.ps1 -EspFile\n");
+        else
+            Print(L" лог          флешка, LBA %d..%d  ->  out\\read-log.ps1\n",
+                  (INTN)LOG_LBA, (INTN)(LOG_LBA + LOG_SECTORS - 1));
         Print(L"=======================================\n");
         /* v3.45: БАННЕР ПОСЛЕ ДАМПА И ДО СБРОСА БУФЕРА. Порядок выбран по двум
          * причинам, и обе существенные.
