@@ -14010,9 +14010,47 @@ static EFI_STATUS
 esp_bio_write(EFI_BLOCK_IO_PROTOCOL *bio, UINT64 partLba,
               UINT64 byteOff, UINTN size, CONST UINT8 *src)
 {
+    /* Медиаблок NVMe-ESP на этой плате — 4096, не 512 (проба тома
+     * умирала на «blocksize != 512» в первом ESP-запуске). Поэтому:
+     * выровненные отрезки пишутся одним WriteBlocks в единицах
+     * медиаблоков, остаток — read-modify-write по одному блоку. */
+    UINT32 bs = bio->Media->BlockSize;
+    STATIC UINT8 bounce[4096];
+
+    if (bs == 0 || bs > sizeof(bounce) || (bs & (bs - 1)) != 0)
+        return EFI_INVALID_PARAMETER;
     if ((byteOff & 511) || (size & 511)) return EFI_INVALID_PARAMETER;
-    return uefi_call_wrapper(bio->WriteBlocks, 5, bio, bio->Media->MediaId,
-                             partLba + byteOff / 512, size, (VOID *)src);
+    if ((byteOff % bs) == 0) {
+        UINTN whole = size - (size % bs);
+        if (whole) {
+            EFI_STATUS st = uefi_call_wrapper(bio->WriteBlocks, 5, bio,
+                              bio->Media->MediaId, partLba + byteOff / bs,
+                              whole, (VOID *)src);
+            if (EFI_ERROR(st)) return st;
+            byteOff += whole;
+            src += whole;
+            size -= whole;
+        }
+        if (size == 0) return EFI_SUCCESS;
+    }
+    while (size) {
+        UINT64 blkOff = byteOff - (byteOff % bs);
+        UINTN inBlk = (UINTN)(byteOff % bs);
+        UINTN chunk = bs - inBlk;
+        EFI_STATUS st;
+        if (chunk > size) chunk = size;
+        st = uefi_call_wrapper(bio->ReadBlocks, 5, bio, bio->Media->MediaId,
+                               partLba + blkOff / bs, bs, bounce);
+        if (EFI_ERROR(st)) return st;
+        CopyMem(bounce + inBlk, src, chunk);
+        st = uefi_call_wrapper(bio->WriteBlocks, 5, bio, bio->Media->MediaId,
+                               partLba + blkOff / bs, bs, bounce);
+        if (EFI_ERROR(st)) return st;
+        byteOff += chunk;
+        src += chunk;
+        size -= chunk;
+    }
+    return EFI_SUCCESS;
 }
 
 static EFI_STATUS
@@ -14858,7 +14896,10 @@ esp_log_probe_volume(EFI_BLOCK_IO_PROTOCOL *bio, UINT64 partLba,
     static const CHAR16 *path[3] = { L"EFI", L"70HX", L"70HXLOG.DAT" };
 
     if (!bio || !bio->Media) { *why = L"нет BlockIo/Media"; return FALSE; }
-    if (bio->Media->BlockSize != 512) { *why = L"blocksize != 512"; return FALSE; }
+    if (bio->Media->BlockSize == 0 || bio->Media->BlockSize > 4096 ||
+        (bio->Media->BlockSize & (bio->Media->BlockSize - 1)) != 0) {
+        *why = L"blocksize вне 512..4096"; return FALSE;
+    }
     st = cmp90_bio_read(bio, partLba, 0, 512, bpb);
     if (EFI_ERROR(st)) { *why = L"не читается BPB"; return FALSE; }
     if (bpb[510] != 0x55 || bpb[511] != 0xAA) {
@@ -15082,7 +15123,8 @@ esp_log_try_boot_device(EFI_HANDLE ImageHandle)
                 UINTN cnt, j;
 
                 if (!ents) continue;
-                if (!EFI_ERROR(cmp90_bio_read(b2, 0, 512, 512, hdr)) &&
+                /* GPT-адреса — в единицах медиаблоков (у NVMe здесь 4096) */
+                if (!EFI_ERROR(cmp90_bio_read(b2, 0, b2->Media->BlockSize, 512, hdr)) &&
                     CompareMem(hdr, "EFI PART", 8) == 0) {
                     CopyMem(&partEntLba, hdr + 72, 8);
                     CopyMem(&num, hdr + 80, 4);
@@ -15090,7 +15132,7 @@ esp_log_try_boot_device(EFI_HANDLE ImageHandle)
                     if (num != 0 && num <= 128 && esz >= 128 && esz <= 1024) {
                         rdBytes = (UINT64)num * esz;
                         if (rdBytes > 128 * 1024) rdBytes = 128 * 1024;
-                        if (!EFI_ERROR(cmp90_bio_read(b2, 0, partEntLba * 512,
+                        if (!EFI_ERROR(cmp90_bio_read(b2, 0, partEntLba * b2->Media->BlockSize,
                                                      (UINTN)rdBytes, ents))) {
                             cnt = (UINTN)(rdBytes / esz);
                             for (j = 0; j < cnt; j++) {
@@ -15824,6 +15866,20 @@ efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
         gFn = g_mcCards[0].fn;
         gBar0Base = cfg_read32(0x10) & ~0xF;
         if (gBar0Base != 0) {
+            /* холодный вход: прошивка назначила BAR0 — запоминаем для
+             * повторного входа, где FLR первого прогона его обнулил
+             * (в конфиге остаётся 0, MMIO через базу 0 не читается) */
+            mc_var_set(L"CMP70BAR", gBar0Base);
+        } else {
+            BOOLEAN haveBar = FALSE;
+            UINT32 savedBar = mc_var_get(L"CMP70BAR", &haveBar);
+            if (haveBar && savedBar != 0) {
+                cfg_write32(0x10, savedBar);
+                gBar0Base = cfg_read32(0x10) & ~0xF;
+                if (gBar0Base == 0) gBar0Base = savedBar;
+            }
+        }
+        if (gBar0Base != 0) {
             enable_mem_decode();
             if (!g_gen2Fire && is_unlocked()) {
                 Print(L"REENTRY (early): карта уже разлочена в этом цикле — passthrough\n");
@@ -16086,7 +16142,11 @@ efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
     /* v2.99n: в gen2-режиме preload НЕ нужен вовсе — ОС грузится через
      * BootNext без POST, а не chainload'ом из ОЗУ */
     {
-        BOOLEAN skipPreload = g_mcAdvance;
+        /* SINGLE_CARD_ONLY: mcAdvance из-за фантомной второй функции
+         * (bus=16) не означает перехода к следующей карте — BootNext-self
+         * там выключен. Preload при этом нужен всегда: без него
+         * ESP-chainload в успешном пути нечем выполнять. */
+        BOOLEAN skipPreload = g_mcAdvance && !SINGLE_CARD_ONLY;
 #ifdef PCIE_GEN2_REJOIN
         skipPreload |= g_gen2Fire;
 #endif
