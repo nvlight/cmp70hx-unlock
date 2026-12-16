@@ -116,6 +116,9 @@ out\verify-log.ps1 out\esp-log-<метка>.txt
 `KNOWN-ISSUES.md` §52 и запись в `out/BUILDS.md`). Прошивка после
 успешного BootNext сама подняла `CMP 70HX Unlock` первой в BootOrder:
 проверяйте `bcdedit /enum firmware` после первого включения.
+Дефекты sink'а и двойного прогона закрыты тем же вечером: запуск без
+флешки дал ESP-лог `esp-log-bootnext-r4.txt` (4774 мс, `verify-log`
+код 0).
 
 Полный формат: [`LOGGING.md`](LOGGING.md). Историческая расширенная процедура:
 [`history/FLASH-AND-LOG.md`](history/FLASH-AND-LOG.md).

@@ -119,10 +119,10 @@ out\pull-log.ps1 -EspFile -Tag esp-test
 out\verify-log.ps1 out\esp-log-esp-test.txt
 ```
 
-Откат: `out\install-esp.ps1 -Remove`. Первый BootNext-запуск на ESP
-(2026-12-16) показал рабочий анлок, но ESP-лог остался пустым —
-аппаратного PASS на ESP пока нет, поэтому этот путь не является
-эталоном: проверенным остаётся USB-цикл выше. Подробности:
+Откат: `out\install-esp.ps1 -Remove`. Аппаратный PASS на ESP получен
+2026-12-16: одиночный прогон 4774 мс, ESP-лог прошёл `verify-log.ps1`
+(код 0). Эталоном в скриптах пока остаётся USB-цикл выше
+(`3C076AF7…`) до отдельного решения о смене REF. Подробности:
 [`out/BUILDS.md`](out/BUILDS.md), [`KNOWN-ISSUES.md`](KNOWN-ISSUES.md) §52.
 Подробности: [`docs/FLASH-AND-LOG.md`](docs/FLASH-AND-LOG.md),
 [`docs/LOGGING.md`](docs/LOGGING.md).
