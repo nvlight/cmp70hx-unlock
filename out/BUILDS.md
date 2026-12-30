@@ -346,6 +346,19 @@ ESP-путь принят по железу и является основным
 BPB bps=4096, без двойного прогона, запись первая в BootOrder). REF в
 скриптах (`3C076AF7…`) не изменён — смена эталона является отдельным решением.
 
+## ESP PASS после переключения BootOrder на «CMP 70HX Unlock» — 2026-12-30
+
+| EFI | Среда | UEFI-лог | Итог |
+|---|---|---|---|
+| `38E954E1FE9665FF16A1CC9CCB8889A6`, 705536 (GCC 12.5.0, source `c474761`, HEAD docs `be58737`) | ESP, «CMP 70HX Unlock» первая в `{fwbootmgr}` displayorder; 50HX-запись отодвинута третьей | `esp-log-esp-70hx-after-switch.txt` (`ESPLOG mode=esp-file`, readback OK) | PASS: `verify-log.ps1` код 0, одиночный прогон 4778 мс, `G2RMS 2 of 2`, `GFX_SPEED_SELECT=0x4 SET`, `END   ss0=0x88888888 ss1=0x00000008 PLM=0xFFFFFFFF` |
+
+SHA-256 `esp-log-esp-70hx-after-switch.txt`:
+`5e8d3fbb56f4a1b365b9c475a5c8243e1a79466cc99f36964604937be0ae1d25`
+(110412 байт). Снятие и проверку выполнил агент: `out\pull-log.ps1 -EspFile`
+и `out\verify-log.ps1`. Нового бинарника и смены REF нет: на ESP остаётся
+проверенный `38E954E1…`, experimental `FX_QUADRO_OVR=1` (`3E1E2FB3…`)
+не устанавливался, маркеров `QDRV` в логе нет.
+
 ## Правило регистрации
 
 Новая строка появляется здесь только после завершённого аппаратного прогона
