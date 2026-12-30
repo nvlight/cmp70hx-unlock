@@ -1166,9 +1166,10 @@ gen.current под нагрузкой: [1] (mode 1, 11 из 11)
 управлять одиночной записью, нужен жизненный цикл GPU.
 
 - **xrip/cmp50hx-unlock** (`efi-unlock-windows/tools/inst50hx/main.go:1326`;
-  ⚠️ исходники Go **не вендорены** — в дереве есть только переведённый README,
-  см. [`vendor/README.md`](../vendor/README.md); строка ниже — цитата из его
-  описания метода):
+  ⚠️ исходники Go **не вендорены** — в дереве был только переведённый README
+  (папка `vendor/` удалена 2026-12-30; оригинал:
+  [xrip/cmp50hx-unlock/efi-unlock-windows/README.md](https://github.com/xrip/cmp50hx-unlock));
+  строка ниже — цитата из его описания метода):
   *the XP3G privilege gate (BAR0+0x8E1B0) must read 0xFFFFFFFF before the
   policy writes — while it is closed, writes into the XP3G block (VAL0/OVR0)
   are dropped, which is the exact "XP3G_OVR0 read-back 0x00000000" of
