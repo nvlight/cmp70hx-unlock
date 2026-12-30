@@ -5,7 +5,7 @@
 
 - `stage1-capabilities.json` — машиночитаемая сводка возможностей;
 - `EVIDENCE-SHA256.txt` — SHA-256 и размеры файлов этого каталога, а также
-  `out/rm-topology-cmp70hx.json`, `out/usb-log-e0.txt`,
+  `out/rm-topology-cmp70hx.json`, исторические логи `out/usb-log-e0.txt`,
   `out/usb-log-e1-dry.txt`;
 - `rom-scan.json` — CRC/строки локальных ROM; совпадения с E0 CRC нет;
 - `cyberpunk-cmp70hx.json` — 34 прогона, включая 28 текущих D3D12 raster;
@@ -19,5 +19,5 @@ UTF-8 для ревью. Исходные UTF-16-файлы остались в 
 `..\exp-e0\out\stage1`; хэши в `EVIDENCE-SHA256.txt` относятся к
 нормализованным копиям. Правило `.gitattributes` `out/stage1/** -text`
 сохраняет байты (включая исходные CRLF), поэтому SHA-256 не зависят от
-`core.autocrlf`. Никаких GPU-записей, OTP/fuse-программирования или прошивки
-USB при сборе этих данных не выполнялось.
+`core.autocrlf`. Никаких GPU-записей, OTP/fuse-программирования или установки
+загрузчика на ESP при сборе этих данных не выполнялось.

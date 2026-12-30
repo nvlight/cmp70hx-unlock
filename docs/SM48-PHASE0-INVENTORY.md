@@ -36,6 +36,9 @@
 
 ## 2. Матрица аппаратных прогонов
 
+Логи в таблицах ниже — исторические доказательства; текущий путь журнала —
+`\EFI\70HX\70HXLOG.DAT` на ESP.
+
 DSOV-окружение всех прогонов: стоковая карта, `0x820084=1` ни разу
 не снимался.
 
@@ -115,11 +118,11 @@ name`); armed-E1 (см. §4). Артефакты на диске соответ�
   SWIFFARM — `iff0/raw/status/gpcDis` + EXT-проверка `0x023F01C7` +
   per-slot `addrRb==slot` (`:5311-5362`); SWIFF2 — `iff0` + nonzero
   буферы (`:5527-5530`); FUSEROWS — только CMD_READ (`:5110-5115`).
-- Flash/verify: взаимоисключающие диагностические свитчи
-  (`out/flash-build.ps1:90-96`), обязательные маркеры в бинарнике,
-  diag-сборка с MD5 релиза умирает (`:326-330`); verify правила
-  9d2-9d6 (`out/verify-log.ps1:567-683`) — форма-толерантны
-  (принимают DROPPED-witness вопреки собственному комментарию `:637`).
+- Flash/verify: взаимоисключающие диагностические свитчи в историческом
+  скрипте записи, обязательные маркеры в бинарнике, diag-сборка с MD5 релиза
+  отклоняется; verify правила 9d2-9d6 (`out/verify-log.ps1:567-683`) —
+  форма-толерантны (принимают DROPPED-witness вопреки собственному
+  комментарию `:637`).
 
 ## 5. Глоссарий коллизий имён
 
@@ -139,7 +142,7 @@ name`); armed-E1 (см. §4). Артефакты на диске соответ�
 | T2 | `docs/SM48-RESEARCH.md:133` | SWIFFARM r4 «не загружено» | `out/BUILDS.md:176` + лог ARMED (`:5849`) + ssdiag r4 | BUILDS+лог правы |
 | T3 | BUILDS vs синтез SM48 | r3: «staging пуст к коммиту» vs «replay исполняется, DSOV блокирует OPT-commit» | Лог r3 без per-slot content readback; Windows CMD_READ может читать array, не overlay (`docs/SM48-RESEARCH.md:217-219`) | **Причина не установлена** — оба объяснения непроверены |
 | T4 | `docs/REGISTERS.md:49-50` | fmt2 «HW-прогон не выполнялся» | Census r1 PASS | Устарело |
-| T5 | `out/flash-build.ps1:63-77` | SM48=host-write, SWIFFARM=62/falcgen | HEAD: V67-only; 63/MODIFY bendy2 | Устарело |
+| T5 | исторический профиль свитчей в скрипте записи | SM48=host-write, SWIFFARM=62/falcgen | HEAD: V67-only; 63/MODIFY bendy2 | Устарело |
 | T6 | `docs/LOGGING.md:144-198` | 62 слота, RESTORE обязателен для SWIFF2 | HEAD 63; verifier принимает REPLAY-форму (`out/verify-log.ps1:669-674`) | Устарело |
 | T7 | `out/BUILDS.md:49-50` | «TPC status F,F,1,0,0,0» | STATUS=`3F,3F,31,30,30,30` (лог `:130-141`) | Смешение raw/STATUS |
 | T8 | `out/BUILDS.md:44-45,62-64` | коммиты `3844b07/1d2aa94`, SPARE-гейт | Коммитов нет в репо; гейта нет в коде | Висячая провенанс |

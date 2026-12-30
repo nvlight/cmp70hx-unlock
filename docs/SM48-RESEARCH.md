@@ -5,14 +5,13 @@ volatile-пути к SM>30 закрыты отрицательно. Phase 5 — 
 FF-плана завершена, исполнение заблокировано одной картой.**
 Записей в fuse/OPT ни в одной фазе не выполнялось.
 
-Хронология: первая загрузка 2026-12-13 прошла релизным бинарником
-(лог `out/usb-log-sm48-census-r0.txt`,
-SHA-256 `2736E7C6…`, PASS, 4892 мс, census отсутствует). Затем diag
-`C980F969…` записан через `flash-build.ps1 -TopologyProbe`, старый лог
-затёрт, и вторая загрузка дала полный census r1
-(`out/usb-log-sm48-census-r1.txt`,
-SHA-256 `DDEFCB11…`, `verify-log.ps1` PASS, 4898 мс, оба GRTOPO-блока
-PRE/POST полны и **побитово одинаковы**).
+Хронология (исторические логи 2026-12-13): первая загрузка прошла релизным
+бинарником (`out/usb-log-sm48-census-r0.txt`, SHA-256 `2736E7C6…`, PASS,
+4892 мс, census отсутствует). Затем diag-сборка `C980F969…` была установлена
+отдельно, и вторая загрузка дала полный census r1
+(`out/usb-log-sm48-census-r1.txt`, SHA-256 `DDEFCB11…`, `verify-log.ps1` PASS,
+4898 мс, оба GRTOPO-блока PRE/POST полны и **побитово одинаковы**). Текущий
+единственный путь логов — `\EFI\70HX\70HXLOG.DAT` на ESP.
 
 ### Результат census r1 (факты)
 
@@ -130,8 +129,8 @@ GA104), PES status, сырые банки fuse-слов, media-disable/status,
 
 | Сборка | MD5 | Размер | Статус |
 |---|---|---|---|
-| release (контроль неизменности) | `3C076AF7CF7C2BDA65FDA01F7678982C` | 680960 | байт-в-байт эталон; новых строк census в PE нет |
-| `GR_TOPOLOGY=1` | `C980F9692885BB08D36BF8DBF068B062` | 685056 | PASS на железе, лог `usb-log-sm48-census-r1.txt`, 4898 мс |
+| release (контроль неизменности) | `3C076AF7CF7C2BDA65FDA01F7678982C` | 680960 | эталон в скриптах; новых строк census в PE нет |
+| `GR_TOPOLOGY=1` | `C980F9692885BB08D36BF8DBF068B062` | 685056 | PASS на железе, исторический лог `usb-log-sm48-census-r1.txt`, 4898 мс |
 | `SM48_PROBE=1` (Phase 2a host) | `2F87B262FAD4526953086760EB0C0C86` | 685568 | PASS на железе: `HOSTWR res=UNCHANGED` (host-путь закрыт) |
 | `SM48_PROBE=1` (Phase 2b V67) | `9270CF29A46994EB8338EBC9F781B3DB` | 685568 | PASS на железе: `V67WR res=UNCHANGED` |
 | `FUSEROWS=1` (Phase 4 prep) | `07775260225255ADC99DEFE94BCCEBE5` | 688640 | PASS на железе, дамп 768 строк |
@@ -148,13 +147,19 @@ GA104), PES status, сырые банки fuse-слов, media-disable/status,
 | `SWIFF2=1` r3 (коммит без FLR) | `58152DD4150C9744B98F2E41F6B00D1E` | 687104 | PASS; `DROPPED`: staging цел (`addr_rb=514/514`), но noflr-выстрел не стреляет (`swf_rb=0`) |
 | `SWIFF2=1` r4 (WDATA выстрелом №1, коммит №2) | `187D68A459036B1AFC4717FC6C8F92D2` | 687104 | **записано и сверено; не загружено** |
 
-Аппаратный цикл (выполняет пользователь): записать `unlock_grtopo.efi`
-осознанно как новый билд (`flash-build.ps1 -AllowNewBuild` либо ручная
-замена по BUILDING.md), до загрузки запустить `reset-stick-log.ps1`,
-загрузиться с USB, затем `pull-log.ps1 -Tag sm48-census-r0` и
-`verify-log.ps1` (требует полные GRTOPO fmt-2 блоки PRE и POST).
-`verify-log.ps1` на этой машине не запускался (нет pwsh) — логика
-проверена симуляцией на fmt-1 логе E0 и синтетическом fmt-2.
+Аппаратный цикл для новой диагностической сборки: экспериментальная сборка
+через ESP-установщик `out\install-esp.ps1 -AllowNewBuild` (на непроверенной
+плате — с `-BootNextOnly`; установка ставит `\EFI\70HX\70HXUNLK.EFI`,
+`\EFI\70HX\70HXLOG.DAT` и firmware-запись «CMP 70HX Unlock» в BCD).
+Предварительная очистка лога не требуется: EFI обнуляет `70HXLOG.DAT` при
+старте записи. Перезагрузку выполняет пользователь (запись запускается сама
+или выбирается из Boot Menu прошивки — F8 на целевой плате, F12 на AMI);
+снятие и проверку ESP-журнала выполняет только агент:
+`out\pull-log.ps1 -EspFile -Tag <метка>` и
+`out\verify-log.ps1 out\esp-log-<метка>.txt` (требует полные GRTOPO fmt-2
+блоки PRE и POST и финальный `END`). На момент Фазы 1 `verify-log.ps1` на
+этой машине не запускался (нет pwsh) — логика проверена симуляцией на fmt-1
+логе E0 и синтетическом fmt-2.
 
 ### Интерпретация результата
 
@@ -177,13 +182,13 @@ TPC и GPC-битам; иначе банки остаются сырыми да�
 ## Дальнейшие фазы (гейты)
 
 - **Phase 2a** (host-write): **выполнена, host-путь закрыт.**
-  Лог `usb-log-sm48-probe-r0.txt` (PASS): interlock пройден
+  Исторический лог `usb-log-sm48-probe-r0.txt` (PASS): interlock пройден
   (`raw=1, status=0x31`), запись `0x820768=0` с хоста молча дропнулась,
   readback `raw=1 status=0x31 res=UNCHANGED`. PLM-страница OPT с PL0
   читается, но host-записи режутся — нужен привилегированный писатель.
 - **Phase 2b** (V67-write): **выполнена, запись не принята.**
-  Лог `usb-log-sm48-probe-r1.txt`: payload-цикл отработал полностью
-  (FLR → early path → crafted booter → poll), но
+  Исторический лог `usb-log-sm48-probe-r1.txt`: payload-цикл отработал
+  полностью (FLR → early path → crafted booter → poll), но
   `V67WR raw_rb=1 status=0x31 res=UNCHANGED` — даже привилегированная
   запись в сырой OPT-регистр на GA104 дропается (fuse-controller
   shadow-путь при стоковом DSOV=1 слова не принимает; см. также

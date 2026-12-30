@@ -4,7 +4,8 @@
 
 Область: публичное дерево NVIDIA `open-gpu-kernel-modules`, локальные
 E0/E1-журналы, локальные ROM-дампы. В рамках Stage 1 не выполнялось ни одной
-записи в MMIO, OTP/fuse, не прошивался USB и не выполнялась перезагрузка.
+записи в MMIO, OTP/fuse, не выполнялась установка загрузчика на ESP и не
+выполнялась перезагрузка.
 
 ## Итог
 
@@ -206,8 +207,9 @@ FLR. Dry-run уже прошёл на железе и не менял fuse-со�
 
 ## Ссылки на доказательства
 
-- `out/usb-log-e0.txt` — E0 census, `VROM CRC32 first 4KB = 0x31F7E28C`;
-- `out/usb-log-e1-dry.txt` — E1 dry-run, без MMIO store;
+- `out/usb-log-e0.txt` — исторический лог E0 census,
+  `VROM CRC32 first 4KB = 0x31F7E28C`;
+- `out/usb-log-e1-dry.txt` — исторический лог E1 dry-run, без MMIO store;
 - `out/rm-topology-cmp70hx.json` — native RM topology;
 - `out/stage1/rom-scan.json` — локальные ROM и CRC;
 - `out/stage1/EVIDENCE-SHA256.txt` — хэши ключевых файлов Stage 1.
