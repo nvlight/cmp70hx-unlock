@@ -97,6 +97,16 @@ R1–R3; «счётчики SM» на странице `0x820Cxx` (A1); скры
    consumer-GA10x: `EN_SW_OVERRIDE=1`, `0x8203F0=0`, `DSOV=1`.
    Их предшествующий вывод: CTRL — remove-only, контрпример с
    L2-resurrection отрицателен; запись в сырой OPT никем не тестировалась.
+4. **Дополнение 2026-12-30 (после наших прогонов).** Discussion #332 закрыт
+   без результата (подтверждённого GA104 TPC-реактивирования нет);
+   [issue #404](https://github.com/physicsdolphin/nv-uefi-unlocker/blob/main/docs/evidence/issue404-ga10x-resense-blocked-1229/README.md)
+   на GA104 `2484` (три раунда, 6/27/59 записей, 13/13 OPTB+FEAT PLM открыты)
+   и на GA102 показал, что программная стена —
+   `SECURE_FUSE_RESENSE_DISABLE (0x00821058)=1`: OPT-shadow не коммитится
+   даже при прямом клире. Наша карта уже имела то же значение в
+   `out/ssdiag-swiffarm-r3.txt:224,349`. Это независимое подтверждение вывода
+   Phase 4 и уточнение его механизма; подробности —
+   [`PERFORMANCE-LEVERS-2026-12.md`](PERFORMANCE-LEVERS-2026-12.md).
 
 ## Маршруты к дополнительным SM
 

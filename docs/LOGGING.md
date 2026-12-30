@@ -268,6 +268,25 @@ upstream bridge и его 64-битное prefetchable-окно. `APERTURE` пе
 одному `BEGIN`, `BRIDGE`, `VERDICT`, `END` и полный набор стадий. В старых и
 release-логах без `RBPROBE` проверка остаётся необязательной.
 
+### Opt-in Quadro feature-tier override (`FX_QUADRO_OVR=1`)
+
+Экспериментальная сборка `-DFX_QUADRO_OVR=1` (PR #372, по умолчанию `0`, в
+релизе строк и кода нет) добавляет однозначный маркер `QDRV` перед `PREFLR`:
+
+```text
+QDRV   SET old=0x%08x -> 0x%08x READOUT_0 0x%08x -> 0x%08x (AON: check in OS)
+QDRV   ROLLBACK plm=0x%08x dis=0x%08x old=0x%08x wr=0x%08x ro_before=0x%08x ro_after=0x%08x
+QDRV   SKIP plm=0x%08x dis=0x%08x READOUT_0=0x%08x
+```
+
+`SET` означает, что `0x00823808 = 0x03900888` принят и `(0x00823814 & 0x33F)
+== 0x300`; `ROLLBACK` восстанавливает исходное `0x00823808` при расхождении;
+`SKIP` — fail-closed при закрытом `0x00823804` или ненулевом `0x008203F0`.
+После FLR MMIO не читается принципиально, поэтому выживание в AON проверяется
+только в ОС (BAR0-чтение `0x00823814`), а не строкой `QDRV`. `verify-log.ps1`
+контракт релиза не меняет; при наличии `QDRV` это отдельная экспериментальная
+стадия, не часть приёмки ESP/USB.
+
 ## Жизненный цикл
 
 ESP-цикл (основной):

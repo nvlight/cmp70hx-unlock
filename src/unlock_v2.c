@@ -826,6 +826,22 @@ fx_pr_console_dump(void)
 #define REG_FEAT_OVR_SM_SPD     0x0082381CUL   /* SS0: 0x88888888 = full */
 #define REG_FEAT_OVR_SM_SPD_1   0x00823820UL   /* SS1: 0x00000008 = full */
 
+/* Opt-in Quadro hardware feature-tier override (physicsdolphin/nv-uefi-unlocker
+ * PR #372, merged 2026-12-29; ga102_dev_fuse.h).  OFF by default: nothing in
+ * the release binary changes when FX_QUADRO_OVR=0.  When armed, one volatile
+ * host write behind the already-open FEAT_OVR_PLM (0x823804) sets
+ * NV_FUSE_FEATURE_OVERRIDE_QUADRO (0x823808) = 0x03900888, flipping
+ * SMOOTHLINE/POLYMODE/TWOSIDED_LIGHT to QUADRO (0) and enabling TFQ + SM_TTU.
+ * Effective state is read back from FEAT_READOUT_0 (0x823814 & 0x33f == 0x300);
+ * on mismatch the prior 0x823808 value is restored.  Hardware A/B is proven on
+ * GA102 (OpenGL 4.6 FBO: GL_LINE_SMOOTH 27.95x, GL_LIGHT_MODEL_TWO_SIDE 25.68x)
+ * but NOT yet on GA104/CMP 70HX, whose stock FEAT_READOUT_0 is 0x33 (tfq=off,
+ * ttu=off) instead of 0x233.  Fail-closed: skipped unless PLM is open and
+ * OPT_FEATURE_FUSES_OVERRIDE_DISABLE (0x8203f0) is 0. */
+#ifndef FX_QUADRO_OVR
+#define FX_QUADRO_OVR 0
+#endif
+
 /* Read-only GR topology/floorsweep census.  These offsets are named in the
  * public NVIDIA GA10x register headers and cross-checked against the GA100
  * floorsweep work in Consensus-Protocol/cmp170hx.  They are deliberately
@@ -17961,6 +17977,41 @@ efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 #endif
 #if FX_DIAG_GR_TOPOLOGY
         gr_topology_snapshot(L"POST");
+#endif
+#if FX_QUADRO_OVR
+        /* volatile Quadro feature-tier override, pre-FLR only (PR #372).
+         * Requires the same open FEAT_OVR_PLM as SS0/SS1 and the master
+         * feature-override gate at 0x8203f0; both fail closed.  AON survival
+         * across FLR cannot be read here by design (no MMIO after FLR) and
+         * must be confirmed in the OS via BAR0 readback. */
+        {
+            UINT32 qPlm = mmio_read32(REG_FEAT_OVR_PLM);
+            UINT32 qDis = mmio_read32(0x008203F0U);
+            UINT32 qOld = mmio_read32(0x00823808U);
+            UINT32 qRoBefore = mmio_read32(0x00823814U);
+            if (qPlm == 0xFFFFFFFFU && qDis == 0U) {
+                mmio_write32(0x00823808U, 0x03900888U);
+                uefi_call_wrapper(BS->Stall, 1, 50000);
+                {
+                    UINT32 qWr = mmio_read32(0x00823808U);
+                    UINT32 qRoAfter = mmio_read32(0x00823814U) & 0x0000033FU;
+                    if (qWr != 0x03900888U || qRoAfter != 0x00000300U) {
+                        mmio_write32(0x00823808U, qOld);
+                        ulogf(L"QDRV   ROLLBACK plm=0x%08x dis=0x%08x "
+                              L"old=0x%08x wr=0x%08x ro_before=0x%08x "
+                              L"ro_after=0x%08x\n",
+                              qPlm, qDis, qOld, qWr, qRoBefore, qRoAfter);
+                    } else {
+                        ulogf(L"QDRV   SET old=0x%08x -> 0x%08x "
+                              L"READOUT_0 0x%08x -> 0x%08x (AON: check in OS)\n",
+                              qOld, qWr, qRoBefore, qRoAfter);
+                    }
+                }
+            } else {
+                ulogf(L"QDRV   SKIP plm=0x%08x dis=0x%08x "
+                      L"READOUT_0=0x%08x\n", qPlm, qDis, qRoBefore);
+            }
+        }
 #endif
         ulogf(L"PREFLR PLM=0x%08x SS0=0x%08x SS1=0x%08x WPR2=0x%08x/0x%08x "
               L"GFW=0x%08x dbg=0x%08x cpuctl=0x%08x scratch0e=0x%08x\n",
