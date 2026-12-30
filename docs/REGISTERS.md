@@ -111,7 +111,9 @@ Stage 1 read-only проверил публичное дерево `open-gpu-ker
 | cfg `cap+0x32` | LNKSTA2, read-only |
 
 Capability Pointer читается по cfg offset `0x34`. TLS=2 был подтверждён на GPU
-и bridge, но LNKSTA остался Gen1 x4; см. [`STATUS.md`](STATUS.md).
+и bridge, но LNKSTA остался Gen1 x4 на момент серии E-A…E-P (сейчас карта
+перепаяна в x16 и работает на Gen1 x16; см. [`KNOWN-ISSUES.md`](../KNOWN-ISSUES.md) §5
+и [`STATUS.md`](STATUS.md)).
 
 ## Эмпирические правила
 

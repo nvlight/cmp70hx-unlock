@@ -8,7 +8,7 @@
 Базовая точка — канонический статус на 2026-12-24 ([`STATUS.md`](STATUS.md)):
 30 SM / 15 TPC, `GFX_SPEED_SELECT=0x4`, `SS0=0x88888888`, `SS1=0x00000008`,
 1545 МГц, лимит 220 Вт, ~129 Вт в Cyberpunk 2077 (медиана 52,056 fps),
-0 % throttle, PCIe Gen1 x4, UEFI-прогон ~4,8 с.
+0 % throttle, PCIe Gen1 x16 (перепайка владельца; Gen2 software закрыт), UEFI-прогон ~4,8 с.
 
 ## Сводка
 
@@ -21,7 +21,7 @@
 | Quadro-оверрайд `0x00823808 = 0x03900888` (PR #372) | **PASS на железе, измерен OpenGL A/B** | реализовано в `src/unlock_v2.c` за `FX_QUADRO_OVR=0`, проверено сборкой `3E1E2FB3…`: `QDRV SET`, AON `0x300`, OpenGL ×18–53 на затронутых профилях (`docs/QUADRO-BENCH.md`); на D3D12/Cyberpunk не измерялось | `FEAT_READOUT_0` `0x33 → 0x300`; стабильно и без регрессии UEFI/драйвера |
 | Частоты, V/F-кривая, память (OC/undervolt) | **candidate №1** | 1545 МГц при ~129 Вт и 0 % throttle → ~90 Вт неиспользованного бюджета; NVML/VBIOS-потолок не измерен | ≥ +5 % fps при разнице SM clock ≤2 % либо рост 1 % low |
 | VBIOS P-state/voltage таблица (offline) | **candidate (read-only)** | не разбиралась; ответ на вопрос, где именно заданы 1545 МГц и 220 Вт | конкретный регистр/таблица ограничения |
-| ReBAR/BAR1 + физический x16 | **candidate №2** | read-only `REBAR_PROBE=1` ещё не прогонялся; x16-мод у одного владельца без PCB/BOM | BAR1 8 ГиБ, ширина x16, эффект на 1 % low/streaming |
+| ReBAR/BAR1 (физический x16 уже выполнен) | **candidate №2** | владелец перепаял карту в x16, NVML подтверждает `width=16`, `gen.current=1`; read-only `REBAR_PROBE=1` ещё не прогонялся | BAR1 8 ГиБ, эффект на 1 % low/streaming при том же Gen1 |
 | Альтернативный драйвер (`nvdriver`, 595.79 Legacy, 621.01) | **candidate (ранний)** | Linux `nvdriver` подтвердил 70HX в VFIO (CUDA), но GR/OC на 70HX не доказаны; Windows-ветка OC ещё не реализована | новая возможность GR/OC без патча драйвера |
 | RT / NVENC / NVDEC / NVJPG / L2 > 2 МБ | **закрыт** | fuse-отключения; L2/defective не восстанавливаются software | нет |
 
@@ -175,10 +175,14 @@ R0 (616.92 + dartraiden).
 - Read-only `REBAR_PROBE=1` ([`LOGGING.md`](LOGGING.md)) подготовлен, но
   PASS-блока `RBPROBE` для нашей карты нет; `REBAR_EXPERIMENT` намеренно
   заблокирован до его получения.
-- Физический x4 → x16 (добавление недостающих AC-конденсаторов) сообщён
-  одним владельцем 70HX в [xrip/cmp50hx-unlock discussion #64](https://github.com/xrip/cmp50hx-unlock/discussions/64),
-  но без PCB revision/BOM/карты позиций; [`PERFORMANCE-RESEARCH-2026-10-30.md`](PERFORMANCE-RESEARCH-2026-10-30.md)
-  требует сначала x8-этап с прозвонкой линий и AER-проверкой.
+- **Физический x4 → x16 выполнен владельцем** (2026-12-30; добавление
+  недостающих AC-конденсаторов). Факт по NVML: `pcie.link.gen.current=1`,
+  `pcie.link.gen.max=2`, `pcie.link.width.current=16`,
+  `pcie.link.width.max=16` — то есть **Gen1 x16**, без изменения скорости.
+  Идея пришла из [xrip/cmp50hx-unlock discussion #64](https://github.com/xrip/cmp50hx-unlock/discussions/64),
+  но на нашей машине перепайка сделана без документированного PCB/BOM и
+  отдельного AER/bandwidth-прогона; [`PERFORMANCE-RESEARCH-2026-10-30.md`](PERFORMANCE-RESEARCH-2026-10-30.md)
+  по-прежнему описывает безопасную процедуру для повторения.
 - Software Gen2 по-прежнему закрыт серией E-A…E-P; nvdriver умеет
   объявлять Gen2 на **Turing** (P106-090), это не переносится на GA104.
 - Ожидание: на 1080p High PCIe почти не ограничивает средний FPS, но
@@ -203,7 +207,7 @@ R0 (616.92 + dartraiden).
 | 0 | Read-only NVML clock/power/VF-запросы + разбор VBIOS P-state (офлайн) + `REBAR_PROBE=1` (ESP-лог PASS с финальным `END`, блок `RBPROBE`) | PASS: известен потолок частот/диапазон offset'ов и статус BAR1; FAIL: зафиксирован жёсткий VBIOS-кламп → OC-ветка сужается до VF/памяти |
 | 1 | OC memory → core, малые ступени, без voltage/VBIOS; 3 прогона игры + телеметрия + VRAM-тест + `pp512` | ≥ +5 % медианы при Δclock ≤2 % или 1 % low ≥ +10 %, 0 Xid/артефактов; при регрессии — откат ступени |
 | 2 | A/B драйвера: 621.01 (dartraiden) и/или 595.79 Legacy, при необходимости Linux `nvdriver` в VFIO | новая возможность GR/OC без Code 43 и без регрессии `pp512`; без этого R0 остаётся эталоном |
-| 3 | Физический x16 (только после PCB/BOM и x8-этапа) + ReBAR write-эксперимент после review | BAR1 8 ГиБ, `Lnk Sta` x16, AER=0, VRAM soak; игровой эффект измерять отдельно |
+| 3 | ReBAR write-эксперимент после review (физический x16 уже выполнен владельцем) | BAR1 8 ГиБ, AER=0, VRAM soak; игровой эффект измерять отдельно |
 | 4 | GA104 VFI → SW-IFF → FF | **запрещено при одной карте**; открыть только при запасной карте, подтверждённых defective-адресах и найденном goldilocks |
 
 Каждый прогон: сохранить MD5/размер бинарника, коммит, имя лога,
@@ -265,6 +269,7 @@ ReBAR-эксперимента и для разведки V/F-ограничен
 | `Zagitta/gpu-unlock` v2.0.0 (2026-10) | `SS0=0x88888888`, `SS1=0x8`, `10de:248a` в списке; игры/FP32 без изменения | tensor-рычаг уже использован release-бинарником |
 | `nvdriver` #772/#2669/#3093 (2026-12-07…26) | 70HX VFIO: GSP-RM 580.178.04, CUDA smoke PASS; GR 25 % offline | новый драйверный путь для compute/OC-экспериментов, не готовый FPS-патч |
 | `nvdriver-windows` capsweep (2026-12-23) | «no unlock is delivered yet», OC не реализован, Ampere Mining awaiting HW | не заменять R0 на текущем Windows-стенде |
+| перепайка владельца + NVML (2026-12-30) | `pcie.link.gen.current=1, gen.max=2, width.current=16, width.max=16` | **факт**: карта работает на Gen1 x16; Gen2 software по-прежнему закрыт |
 | `cmp.wiki` Tools / Voltage-glitch / Fuse reference (2026-11…12) | GA100 VFI доказан; GA102 без goldilocks; GA104 экспериментального рецепта нет | сохранено как гипотеза, не как рецепт |
 | `out/nvidia-smi-q.txt`, `STAGE1-30SM-AUDIT.md` | 1545 МГц, 220 Вт, 0 % throttle, ~129 Вт в игре, 185,2 Вт пик в compute | **предположение**: есть запас для OC, потолок нужно измерить |
 | `nv-uefi-unlocker` PR #372 (merged 2026-12-29) | `0x823808=0x03900888` за открытым `0x823804`; GA102 `0x233→0x300`; OpenGL ×25–30 в smoothline/twosided | **кандидат** для графики 70HX: тот же PLM открыт, но битовая раскладка `0x33` на GA104 не верифицирована |
