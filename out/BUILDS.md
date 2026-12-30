@@ -359,6 +359,28 @@ SHA-256 `esp-log-esp-70hx-after-switch.txt`:
 проверенный `38E954E1…`, experimental `FX_QUADRO_OVR=1` (`3E1E2FB3…`)
 не устанавливался, маркеров `QDRV` в логе нет.
 
+## ESP PASS: opt-in Quadro override (`FX_QUADRO_OVR=1`, PR #372) — 2026-12-30
+
+| EFI | Среда | UEFI-лог | Итог |
+|---|---|---|---|
+| `3E1E2FB3D72777428CE8B9E1C23309AA`, 707584 (GCC 12.5.0, source HEAD `be58737`, `-DFX_QUADRO_OVR=1`) | ESP, `-BootNextOnly -AllowNewBuild`, запись «CMP 70HX Unlock» | `esp-log-esp-quadro-r0.txt` (`ESPLOG mode=esp-file`, readback OK) | PASS: `verify-log.ps1` код 0, одиночный прогон 4824 мс, `G2RMS 2 of 2`, `GFX_SPEED_SELECT=0x4 SET`, `QDRV SET old=0x01100280 -> 0x03900888 READOUT_0 0x00000033 -> 0x00000300`, финальный `END` |
+
+SHA-256 `esp-log-esp-quadro-r0.txt`:
+`b1ece8d37439c180775910a2d26b7d5322f9532235ae76a5ea2414e1b4b3788f`
+(110493 байт). In-OS read-only проверка AON после FLR и загрузки Windows —
+`out/ssdiag-quadro-r0.txt` (SHA-256
+`49f80a33ff5d88b0ce3f558ee8c67e85779bbd3b1f367ae5d45489c8e9f369d8`,
+56772 байт), `ssdiag 0.9.14`: `PMC_BOOT_0=0xb74000a1`,
+`QUADRO 0x00823808=0x03900888`,
+`READOUT_0 0x00823814=0x00000300 [smooth=QUADRO poly=QUADRO twosided=QUADRO tfq=ON ttu=ON] (QUADRO)`,
+`VERDICT [ampere]: UNLOCKED (override values live)`, SM 30/48 без изменений.
+BCD-бэкап перед установкой:
+`C:\cmp70hx-quadro-test\out\esp-bcd-backup-20261230-190332.bcd`.
+Откат на доказанный release `38E954E1…` — повторная установка через
+`out\install-esp.ps1 -AllowNewBuild` с соответствующим EFI. Игровой OpenGL A/B
+на CMP 70HX не проводился: подтверждено только состояние регистров и
+отсутствие регрессии UEFI/драйвера; ×25–30 из PR #372 измерено на GA102.
+
 ## Правило регистрации
 
 Новая строка появляется здесь только после завершённого аппаратного прогона
