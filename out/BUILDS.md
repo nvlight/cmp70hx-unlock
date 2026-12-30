@@ -376,10 +376,11 @@ SHA-256 `esp-log-esp-quadro-r0.txt`:
 `VERDICT [ampere]: UNLOCKED (override values live)`, SM 30/48 без изменений.
 BCD-бэкап перед установкой:
 `C:\cmp70hx-quadro-test\out\esp-bcd-backup-20261230-190332.bcd`.
+OpenGL A/B на CMP 70HX выполнен и дал ×18–53 на затронутых профилях
+(контроль `polymode_wire` 1,02×): [`../docs/QUADRO-BENCH.md`](../docs/QUADRO-BENCH.md),
+сырые JSON в `out/quadro-bench/`. Влияние на D3D12/compute не измерялось.
 Откат на доказанный release `38E954E1…` — повторная установка через
-`out\install-esp.ps1 -AllowNewBuild` с соответствующим EFI. Игровой OpenGL A/B
-на CMP 70HX не проводился: подтверждено только состояние регистров и
-отсутствие регрессии UEFI/драйвера; ×25–30 из PR #372 измерено на GA102.
+`out\install-esp.ps1 -AllowNewBuild` с соответствующим EFI.
 
 ## Правило регистрации
 

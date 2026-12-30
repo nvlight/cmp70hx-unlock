@@ -1,0 +1,32 @@
+﻿{
+  "vendor": "NVIDIA Corporation",
+  "renderer": "NVIDIA CMP 70HX/PCIe/SSE2",
+  "version": "4.6.0 NVIDIA 616.92",
+  "fbo": "1920x1080",
+  "tris": 80000,
+  "baseline_flat_tris": {
+    "fps": 1262.6,
+    "ms_per_frame": 0.792,
+    "mprims_per_s": 101.0
+  },
+  "smooth_lines_960k": {
+    "fps": 86.5,
+    "ms_per_frame": 11.561,
+    "mprims_per_s": 10.4
+  },
+  "polymode_wire_640k": {
+    "fps": 5660.6,
+    "ms_per_frame": 0.177,
+    "mprims_per_s": 452.8
+  },
+  "twosided_lit_640k": {
+    "fps": 424.9,
+    "ms_per_frame": 2.353,
+    "mprims_per_s": 34.0
+  },
+  "cad_twosided_smooth_wire": {
+    "fps": 54.4,
+    "ms_per_frame": 18.386,
+    "mprims_per_s": 4.4
+  }
+}

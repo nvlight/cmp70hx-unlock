@@ -161,6 +161,7 @@ END   ---- end of log ----
   аппаратная A/B-матрица экспериментального GR-патча 616.92;
 - [`docs/PERFORMANCE-LEVERS-2026-12.md`](docs/PERFORMANCE-LEVERS-2026-12.md) —
   аудит новых рычагов производительности;
+- [`docs/QUADRO-BENCH.md`](docs/QUADRO-BENCH.md) — OpenGL A/B opt-in Quadro-оверрайда;
 - [`out/BUILDS.md`](out/BUILDS.md) — актуальные MD5 и аппаратные эталоны;
 - [`docs/history/`](docs/history/README.md) — полная хронология исследований.
 

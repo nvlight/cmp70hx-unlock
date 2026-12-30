@@ -131,8 +131,13 @@ DSOV-гейта не осталось. Внешнее исследование
 пути, ReBAR/x16, SM): [`PERFORMANCE-LEVERS-2026-12.md`](PERFORMANCE-LEVERS-2026-12.md).
 Opt-in Quadro feature-tier override из PR #372 (`0x00823808=0x03900888`,
 маркер `QDRV`) реализован в `src/unlock_v2.c` за `FX_QUADRO_OVR=0`: релизная
-сборка не изменена ни байтом, экспериментальная `3E1E2FB3…` (707584, GCC 12)
-собрана, но на CMP 70HX не загружалась и эффект не доказан.
+сборка не изменена ни байтом. Экспериментальная `3E1E2FB3…` (707584, GCC 12)
+прошла аппаратную приёмку на ESP (`esp-log-esp-quadro-r0.txt`, `QDRV SET`,
+`READOUT_0 0x33 → 0x300`, `verify-log` код 0, 4824 мс) и подтверждена в ОС
+после FLR (`ssdiag-quadro-r0.txt`, `0x823814=0x300`, 30 SM без изменений).
+OpenGL A/B на CMP 70HX: ×18–53 на затронутых профилях, контрольный
+`polymode_wire` 1,02×; влияние на D3D12/compute не измерялось —
+[`QUADRO-BENCH.md`](QUADRO-BENCH.md).
 
 ## PCIe Gen2
 
