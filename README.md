@@ -135,13 +135,19 @@ END   ---- end of log ----
 
 ## Состояние публикации
 
+- `1.0.1` (тег `v1.0.1`, актуальный релиз): ESP-загрузчик
+  `cmp70hx-unlock-1.0.1.efi`, **MD5 `3E1E2FB3D72777428CE8B9E1C23309AA`**,
+  707584 байт, SHA-256 `825CE9B4BF24E091E65FCC6D06399B341B6F30C0C29CFB33077275D763D8C0E1`.
+  Включает opt-in Quadro feature-tier override (`FX_QUADRO_OVR=1`, PR #372):
+  OpenGL/CAD ×18–53, D3D12 без изменения. Аппаратно доказан ESP-логом
+  `esp-log-esp-quadro-r0.txt` (`verify-log.ps1` код 0, 4824 мс) и AON-дампом
+  `ssdiag-quadro-r0.txt` (`0x00823814 = 0x00000300`); подробности —
+  [`docs/QUADRO-BENCH.md`](docs/QUADRO-BENCH.md).
 - `1.0.0`: первый опубликованный загрузчик, MD5 `C68878AFAFD0D2D246D2E25C5ACBD888`,
   680960 байт.
-- `1.0.1-rc-quadro` (pre-release на теге `2177db8`): добавляет opt-in
-  Quadro feature-tier override за флагом `FX_QUADRO_OVR=0`; обычная сборка
-  байт-в-байт прежняя, новый override на CMP 70HX не проверялся на железе.
-- Канонический доказанный ESP-бинарник этого дерева: `38E954E1FE9665FF16A1CC9CCB8889A6`,
-  705536 байт (`esp-log-bootnext-r4.txt`, PASS).
+- Предыдущий доказанный ESP-бинарник без Quadro-оверрайда:
+  `38E954E1FE9665FF16A1CC9CCB8889A6`, 705536 байт
+  (`esp-log-bootnext-r4.txt`, PASS).
 
 ## Документация
 
