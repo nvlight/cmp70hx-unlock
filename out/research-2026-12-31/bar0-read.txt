@@ -1,0 +1,80 @@
+[drv] ThrottleStop: Иђп_бЂг¶°л: ThrottleStop 
+[drv] WinRing0_1_2_0: Иђп_бЂг¶°л: WinRing0_1_2_0 
+        Т®ѓ                : 1  KERNEL_DRIVER  
+        СЃбвЃп≠®•          : 4  RUNNING 
+                                (STOPPABLE, NOT_PAUSABLE, IGNORES_SHUTDOWN)
+        КЃ§_ҐлеЃ§†_Win32   : 0  (0x0)
+        КЃ§_ҐлеЃ§†_бЂг¶°л  : 0  (0x0)
+        КЃ≠ваЃЂм≠†п_вЃз™†  : 0x0
+        О¶®§†≠®•           : 0x0
+        ID_ѓаЃж•бб†        : 0
+        ФЂ†£®              :
+[drv] служба удалена: [SC] DeleteService: гбѓ•е
+
+====================================================================
+BAR0 @ 01:00.0   физический базис = 0xF6000000
+====================================================================
+
+0x00088084  LINK_CAP         = 0x00453D01   Gen2-зеркало; nibble[3:0] = скорость
+0x000880A8  LC2 TLS          = 0x00000001   зеркало LNKCTL2; под живым GSP запись отбрасываетс€
+0x00088088  LNKSTA mirror    = 0x11010140   [31:16] = LNKSTA: [3:0] скорость, [9:4] ширина
+0x0008872C  LTSSM_OVR        = 0x00000000   кик LTSSM, xrip пишет 6
+0x0008C040  LINK_CONFIG_0    = 0x800C5800   MAX_RATE[19:18]
+0x0008C1C0  PL_LINK_RATE     = 0x00120000   xrip: 0x00040000; биты 20/16 Ч латчи adoption-кика (xrip#78)
+0x000880A4  LINK_CAP2        = 0x00000002   вектор скоростей; bit3 = Gen3
+0x00088AB4  XVE_B_PLM        = 0xFFFFFF8F   домен B; в E-серии выстрелом Ќ≈ открывалс€
+0x00088FE8  XVE_D0_PLM       = 0xFFFFFFCF   домен D0
+0x00088FEC  XVE_D4_PLM       = 0xFFFFFFCF   домен D4
+0x00088FF0  XVE_D8_PLM       = 0xFFFFFFCF   домен D8
+0x00088FF4  XVE_Dc_PLM       = 0xFFFFFF8F   домен Dc
+0x00088FF8  XVE_C_PLM        = 0xFFFFFF8F   домен C
+0x0008E100  XP3G_STATUS0     = 0x00000001   статус слота 0
+0x0008E10C  XP3G_STATUS3     = 0x16E80000   статус слота 3; VAL3=self кандидат = это значение
+0x0008E11C  XP3G_OVR3        = 0x00000000   4 по GA100-рецепту
+0x0008E12C  XP3G_VAL3        = 0x00000000   0x00200000 (A100) Ч непроверенный вариант: = STATUS3
+0x00820040  EN_SW_OVERRIDE   = 0x00000001   1 = сток consumer GA10x
+0x00820084  DISABLE_SW_OVR   = 0x00000001   1 = сток; пара к EN_SW_OVERRIDE
+0x00820250  GEN3_SPEED_DIS   = 0x00000001   OPT-disable Gen3; сток 70HX = 1
+0x00820520  PCIE_MAGIC_D     = 0x16E80000   bit25 = Gen4-restriction; сток 0x16E80000
+0x0082057C  OPT_BOOT_GEN23   = 0x00000001   Gen2 fuse wall, OTP-sense; сток = 1
+0x00820580  OPT_BOOT_GEN3    = 0x00000001   OTP-disable Gen3 на буте; сток = 1
+0x00821058  RESENSE_DIS      = 0x00000001   SECURE_FUSE_RESENSE_DISABLE; сток = 1 (стена)
+0x008203F0  OPT_FEAT_OVR_DIS = 0x00000000   0 = feature-override домен жив (SS/Quadro)
+0x00823808  QUADRO_OVR       = 0x03900888   0x03900888 после QDRV; сток 0x01100380
+0x00823814  FEAT_READOUT_0   = 0x00000300   0x33 сток -> 0x300 после Quadro
+0x00823834  READOUT_3        = 0x00000000   RO-зеркало gfx_raster + MEMQUAL poison
+0x00823838  MEMQUAL          = 0x00000001   poison EN; своего PLM 0x823B18 в релизе нет
+0x00820350  OPT_GPC_DISABLE  = 0x00000003   OPT-биты GPC0/1; STATUS 0x820C1C = OPT|фантом
+0x00820378  OPT_NVDEC_DIS    = 0x00000001   1 = NVDEC fused off (сравнить со STAT_NVDEC)
+0x00820414  OPT_NVENC_DIS    = 0x00000001   1 = NVENC fused off
+0x00820370  OPT_NVJPG_DIS    = 0x00000000   0 у 70HX; nvJPEG HW backend на GA104 всЄ равно нет
+0x00820C24  STAT_NVDEC       = 0x00000003   STATUS NVDEC: 3 = OPT|DEFECTIVE
+0x00820D68  STAT_NVENC       = 0x00000001   STATUS NVENC: 1 = OPT
+0x00820C0C  STAT_NVJPG       = 0x00000001   STATUS NVJPG (GA104 не поддерживает HW backend)
+0x00820168  OPT_SM_TTU_EN    = 0x00000000   GA10x nvgpu fuse_opt_sm_ttu_en_r(); 0 у 70HX, запись 1 отброшена
+0x00821168  TTU_CAND_21168   = 0x00000000   Turing-адрес 0x21168 в блоке 0x82xxx; 0 у 70HX (другое слово)
+0x00821058  RESENSE_DIS      = 0x00000001   SECURE_FUSE_RESENSE_DISABLE=1 Ч стена software-записи OPT
+0x00820040  EN_SW_OVERRIDE   = 0x00000001   1 = сток consumer GA10x
+0x00820084  DISABLE_SW_OVR   = 0x00000001   1 = DSOV; блокирует запись OPT-теней
+0x00820070  FUSE_CRC_STATUS  = 0x00004555   0x4555 = сток
+0x00821200  L2_CAND_FBP0     = 0x000000C3   per-FBP slice-кандидат (0xC3 = 2/4 слайсов)
+0x00822080  L2_SW_MASK_FBP0  = 0x00000000   0 = software-маска не задана
+0x00822900  L2_EFF_MASK_FBP0 = 0x000000C3   0xC3 = эффективно 2 ћЅ L2
+0x0008C2C0  CYA_0            = 0x00802005   bit2
+0x0008841C  PRIV_MISC_1      = 0xE0B60500   Gen2_EN биты 11,13
+0x00088610  VSEC_HIERARCHY   = 0x00001001   бит 12
+0x0008E110  XP3G_OVR0        = 0x00000000   1
+0x0008E120  XP3G_VAL0        = 0x00000000   0
+0x0008E1B0  XP3G PLM gate    = 0xFFFFFF8F   0xFFFFFFFF = открыт
+0x00823800  PLM FEAT         = 0xFFFFFFFF   маска рендера
+0x00823804  PLM SS page      = 0xFFFFFFFF   открываетс€ первым
+0x0082381C  SS0              = 0x88888888   главный compute-селектор
+0x00823820  SS1              = 0x00000008   пара к SS0
+0x00823B04  PLM gfx          = 0xFFFFFFFF   маска рендера
+0x00823830  GFX_SPEED_SELECT = 0x00000004   главный рычаг рендера: 0x4 (0x823B30 Ч не тот адрес)
+0x0008E1DC  XVE_D*           = 0xFFFFFF8F   статусное семейство
+
+«јѕ»—№ Ќ≈ –≈јЋ»«ќ¬јЌј. —м. докстринг: сначала нужно решить,
+кто управл€ет скоростью Ч config LNKCAP (nibble 1) или BAR0
+0x88084 (nibble 2). ѕока не решено, писать некуда осмысленно.
+[drv] служба ThrottleStop удалена

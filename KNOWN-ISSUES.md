@@ -1,6 +1,6 @@
 # Известные ограничения
 
-Актуально на 2026-12-24. Полный прежний журнал из 51 раздела сохранён в
+Актуально на 2026-12-31. Полный прежний журнал из 51 раздела сохранён в
 [`docs/history/KNOWN-ISSUES.md`](docs/history/KNOWN-ISSUES.md).
 
 ## 1. Поддерживается только CMP 70HX
@@ -65,6 +65,50 @@ Vulkan RT pipeline/AS заявлены; RT-workload на текущем драй
 raster-бенчмарк доказательством RT/media или 48 SM. Детали:
 [`docs/STAGE1-30SM-AUDIT.md`](docs/STAGE1-30SM-AUDIT.md).
 
+**Уточнения 2026-12-31 (живые измерения):**
+
+- Аппаратный RT/TTU **не подтверждён и, по совокупности данных, выключен**:
+  `OPT_SM_TTU_EN (0x00820168)=0`, запись `←1` отброшена; даже после живого
+  Quadro override (`0x823814=0x300`) `d3d12_raytracing_tier=10` (DXR 1.0),
+  `VK_KHR_ray_query` отсутствует. Cyberpunk RT 8,75 fps — это DXR 1.0 /
+  программный путь, а не доказательство RT-ядер. Причина та же, что у SM:
+  OPT-тень за `SECURE_FUSE_RESENSE_DISABLE (0x821058)=1`.
+- Аппаратный NVJPG на GA104 отсутствует архитектурно: NVIDIA поддерживает
+  HW JPEG decode только на A100/A30, Hopper, Ada, Blackwell, Jetson Thor;
+  живой `nvjpegGetHardwareDecoderInfo` — `engines=0`, `NVJPEG_BACKEND_HARDWARE`
+  → `NVJPEG_STATUS_ARCH_MISMATCH (7)`. Это не fuse-разблокировка.
+- Media-банк OPT-теней измерен `MEDIA_PROBE` в `unlock_fullprobe.efi`
+  (2026-12-31): `V67WR NVENC ... rb=0x1 status=0x1 res=UNCHANGED`,
+  `V67WR NVDEC ... rb=0x1 status=0x3 res=UNCHANGED` — даже привилегированная
+  запись OPT-теней при `DSOV=1`/`0x821058=1` не принимается. `RBPROBE` дал
+  `REJECT no_bar1_rebar_capability`; полный журнал — `out/esp-log-fullprobe-r0.txt`
+  (`verify-log.ps1` код 0).
+- FP64 измерено: `0,185 TFLOPS` при `10,839 TFLOPS` FP32 (`1:58.5`),
+  что совпадает с кремниевым трактом `1:64` при 1545 МГц (`0,185 TFLOPS`).
+- Полный разбор: [`docs/FULL-UNLOCK-RESEARCH-2026-12-31.md`](docs/FULL-UNLOCK-RESEARCH-2026-12-31.md).
+
+## 4.2. VBIOS override через реестр — только производительность, не fuse-unlock
+
+Проверено 2026-12-31 на CMP 70HX: registry VBIOS override
+(`Panchovix/nvidia-windows-vbios-vix-loader` + `nvbios.exe`) принимается
+драйвером 616.92 и позволяет менять таблицы VBIOS без прошивки SPI. Поле
+`factory_gpc_offset_mhz` поднимает Max Clocks 1545 → 1635 (+100) → 1740 (+200)
+→ 1845 (+300) → **1890 МГц (+350)**; медиана Cyberpunk 2077 51.195 →
+54.077 → 56.670 → 58.965 → **59.830 fps (+16,87 % к baseline)**, питание
+140,88 Вт max, 57 °C, throttle только idle `0x1`.
+
+Это **не fuse-unlock**: 30 SM / 2 МБ L2 / NVENC/NVDEC / hardware RT-TTU /
+PCIe Gen1 остаются как есть. Напряжение, power limit и OCP в VBIOS не
+менялись. **+400 МГц — FAIL:** 3/3 попытки Cyberpunk упали во время
+бенчмарка (`0x80000003`, пустые каталоги без `summary.json`).
+
+Окно `CrashReporter.exe`/`REDEngineErrorReporter`, появляющееся после
+**полностью завершённого** бенчмарка, считается штатным (не FAIL) и
+закрывается агентом автоматически через `run_cyberpunk_fast.ps1`.
+План, команды и сырые доказательства:
+[`docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md`](docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md),
+[`out/vbios-override-2026-12-31/`](out/vbios-override-2026-12-31/README.md).
+
 ## 5. PCIe: Gen1 x16, Gen2 по-прежнему недоступен software
 
 Владелец перепаял карту с x4 на **x16** (2026-12-30). Фактическое состояние по
@@ -76,6 +120,15 @@ NVML: `pcie.link.gen.current = 1`, `pcie.link.gen.max = 2`,
 появления нового механизма уровня BootROM/FPGA либо другого документированного
 интерфейса. Перепайка и работа на x16 в этом репозитории не документирована
 фотографиями/BOM и не сопровождалась отдельным AER/bandwidth-прогоном.
+
+**ReBAR/BAR1 (измерено 2026-12-31):** в конфигурационном пространстве
+устройства нет extended capability `0x15` (Resizable BAR); BAR1 = 64 МиБ;
+upstream root port имеет prefetch-окно `0x2ff8000000..0x2fffffffff` (2 ГиБ).
+8 ГиБ BAR1 физически не помещается в окно, а `can_rebar=no`. Read-only
+`RBPROBE` в `unlock_fullprobe.efi` подтвердил pre-OS состояние:
+`rebar_cap=absent`, `VERDICT REJECT no_bar1_rebar_capability`; запись
+ReBAR остаётся заблокированной. H2D/D2H на Gen1 x16 — 3,33/3,34 ГБ/с.
+Подробнее: [`docs/FULL-UNLOCK-RESEARCH-2026-12-31.md`](docs/FULL-UNLOCK-RESEARCH-2026-12-31.md).
 
 ## 6. Лог может принадлежать предыдущей загрузке
 

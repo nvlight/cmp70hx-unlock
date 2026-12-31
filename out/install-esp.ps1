@@ -169,6 +169,30 @@ function Find-UnlockEntry {
     return $null
 }
 
+function Get-FwDisplayOrder {
+    # bcdedit has no '/setbootentryorder' command; the firmware boot
+    # manager keeps the order in {fwbootmgr} displayorder.  The first
+    # entry is on the displayorder line, the rest are indented lines.
+    # Entry names include '{bootmgr}' as well as {guid} values.
+    $lines = (& bcdedit /enum '{fwbootmgr}' 2>&1 | Out-String) -split "`r?`n"
+    $ids = @()
+    $inOrder = $false
+    foreach ($line in $lines) {
+        if ($line -match '^\s*displayorder\s+(.*)$') {
+            $inOrder = $true
+            $rest = $Matches[1].Trim()
+            if ($rest -match '^(\{[^}\s]+\})') { $ids += $Matches[1] }
+            continue
+        }
+        if ($inOrder -and ($line -match '^\s+(\{[^}\s]+\})\s*$')) {
+            $ids += $Matches[1]
+            continue
+        }
+        if ($inOrder -and $line.Trim() -ne '') { $inOrder = $false }
+    }
+    return $ids
+}
+
 function Find-EspPartition {
     if ($EspLetter) {
         $letter = $EspLetter.TrimEnd(':')
@@ -314,7 +338,7 @@ if ($DryRun) {
         Plan "would back up BCD with: bcdedit /export $outDir\esp-bcd-backup-<timestamp>.bcd"
         Plan "would write \EFI\70HX\70HXUNLK.EFI, \EFI\70HX\70HXLOG.DAT ($logBytes bytes), fallback \EFI\Boot\bootx64.efi (original -> bootx64.efi.70hx.bak)"
         if ($BootNextOnly) { Plan "would arm the entry for one boot only (bcdedit bootsequence)" }
-        else { Plan "would create/refresh entry '$EntryLabel' and put it FIRST in BootOrder (bcdedit /setbootentryorder)" }
+        else { Plan "would create/refresh entry '$EntryLabel' and put it FIRST in BootOrder (bcdedit /set {fwbootmgr} displayorder)" }
     } else {
         Plan "would delete the '$EntryLabel' entry, remove \EFI\70HX, restore bootx64.efi from .70hx.bak"
     }
@@ -338,7 +362,9 @@ try {
         if ($entry) {
             $guid = $entry['identifier']
             Say "Removing boot entry $guid ('$EntryLabel')..."
-            & bcdedit /setbootentryorder '{bootmgr}' 2>&1 | Out-Null
+            $left = @(@(Get-FwDisplayOrder) | Where-Object { $_ -ne $guid })
+            if ($left.Count -eq 0) { $left = @('{bootmgr}') }
+            & bcdedit /set '{fwbootmgr}' displayorder @left 2>&1 | Out-Null
             if ($LASTEXITCODE -ne 0) { Warn "could not reset BootOrder via bcdedit (continuing)" }
             & bcdedit /delete $guid /f 2>&1 | Out-Null
             if ($LASTEXITCODE -eq 0) { Good "boot entry deleted" }
@@ -457,9 +483,17 @@ try {
         Invoke-Bcd @('/set', '{fwbootmgr}', 'bootsequence', $guid) | Out-Null
         Good "BootNext armed: entry runs ONCE on the next boot, then stock order resumes"
     } else {
-        Invoke-Bcd @('/setbootentryorder', $guid, '{bootmgr}') | Out-Null
-        Good "entry is FIRST in BootOrder; Windows Boot Manager follows without POST"
-        Warn "non-Windows firmware entries were not preserved in BootOrder by bcdedit; they still exist and stay selectable via the firmware boot menu (F12)"
+        # Preserve every existing firmware displayorder entry (for example a
+        # second CMP unlock entry), move this unlock entry to the front and
+        # keep Windows Boot Manager right after it.
+        $order = @(Get-FwDisplayOrder)
+        $newOrder = @($guid)
+        foreach ($id in $order) {
+            if ($id -ne $guid -and ($newOrder -notcontains $id)) { $newOrder += $id }
+        }
+        if ($newOrder -notcontains '{bootmgr}') { $newOrder += '{bootmgr}' }
+        Invoke-Bcd (@('/set', '{fwbootmgr}', 'displayorder') + $newOrder) | Out-Null
+        Good "entry is FIRST in BootOrder; existing firmware entries preserved"
     }
 
     $check = Find-UnlockEntry

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "operation": "normalize",
+  "representation": "ampere-relocated-v1",
+  "source": "vbios-stock.rom",
+  "source_sha256": "642ce08408e5a00a266dac7f39eb91881cb22b73010621440646240309381c81",
+  "source_size": 557056,
+  "output_sha256": "7cfea3ba506a2a2487e9f80f1b9c4e736bd386a08d52e62706b1b3877dbd6be5",
+  "output_size": 473088,
+  "archival_identity_checked": false,
+  "note": "Experimental, not hardware validated. Verified only while exporting from the source ROM; inspect and verify may not recognize this payload, so re-run normalize on the source to re-verify. Transport export only. Deployment must bind and verify the original archival board identity.",
+  "output": "payload-stock.bin"
+}

@@ -16,12 +16,20 @@ BootOrder и запускается автоматически, а при нео
 | Область | Подтверждённое состояние |
 |---|---|
 | Compute | потолок issue-rate 1/32 снят, ×11,25 по `pp512` |
-| Render | `GFX_SPEED_SELECT=0x4`, Cyberpunk 2077 50 fps / 135 Вт |
-| Частота | 1545 МГц под нагрузкой, без троттлинга |
+| Render | `GFX_SPEED_SELECT=0x4`, Cyberpunk 2077 50 fps / 135 Вт (сток VBIOS) |
+| Quadro-фичи | override `0x823808=0x03900888` → `FEAT_READOUT_0=0x300` (OpenGL/CAD ×18–53) |
+| Частота | 1545 МГц сток; **1890 МГц** с registry VBIOS override (`factory_gpc_offset_mhz=350`), без троттлинга |
+| VBIOS override | +350 МГц: Cyberpunk 2077 **59,83 fps** медиана (+16,87 %), 140,9 Вт / 57 °C; **не fuse-unlock**, +400 МГц — FAIL |
+| FP64 | 0,185 TFLOPS (кремниевый тракт 1:64) |
 | Конфигурация | 30 SM / 3840 CUDA cores; native RM подтвердил все 15 активных TPC в GFX |
 | PCIe | Gen1 x16 (после перепайки владельца); software-путь к Gen2 исчерпан серией E-A…E-P |
-| Время UEFI-прогона | около 4,9 с вместо 218,1 с |
+| Время UEFI-прогона | около 4,8–4,9 с вместо 218,1 с |
 
+VBIOS override — это внешний Windows-механизм (`Panchovix/nvidia-windows-vbios-vix-loader`
++ `nvbios.exe`), не входящий в EFI: драйвер загружает изменённый VBIOS из
+реестра без прошивки SPI и поднимает только частоты. План и результаты:
+[`docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md`](docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md),
+сырые логи: [`out/vbios-override-2026-12-31/`](out/vbios-override-2026-12-31/README.md).
 Подробности и границы доказательств: [`docs/STATUS.md`](docs/STATUS.md).
 
 ## Как это работает
@@ -104,6 +112,11 @@ BLOBS=/path/to/blobs bash build.sh
 Результат — один `src/unlock_v3r.efi`. GCC 15 создаёт другой бинарник и не
 подходит для воспроизводимой сборки. Полная процедура: [`BUILDING.md`](BUILDING.md).
 
+Примечание о флагах: обычная цель `build.sh` без `-DFX_QUADRO_OVR=1` даёт
+`38E954E1…` (без Quadro); опубликованный EFI 1.0.1/1.0.2
+(`3E1E2FB3…`) собран с `-DFX_QUADRO_OVR=1` и побайтно из текущего checkout не
+воспроизводится (детали — [`out/BUILDS.md`](out/BUILDS.md)).
+
 ## Аппаратная приёмка
 
 Пользователь сам перезагружает машину; запись «CMP 70HX Unlock» запускается
@@ -135,7 +148,19 @@ END   ---- end of log ----
 
 ## Состояние публикации
 
-- `1.0.1` (тег `v1.0.1`, актуальный релиз): ESP-загрузчик
+- `1.0.2` (тег `v1.0.2`, актуальный релиз, 2026-12-31):
+  исследовательский/документационный релиз; **EFI-бинарник не изменён относительно
+  1.0.1** — `cmp70hx-unlock-1.0.2.efi`, **MD5
+  `3E1E2FB3D72777428CE8B9E1C23309AA`**, 707584 байт, SHA-256
+  `825CE9B4BF24E091E65FCC6D06399B341B6F30C0C29CFB33077275D763D8C0E1`.
+  Добавлены: глобальный поиск проектов, обзор upstream, полное исследование
+  разблокировки, план и результаты VBIOS override (+350 МГц → 1890 МГц,
+  Cyberpunk 59,830 fps медиана; +400 МГц — FAIL), исправление promote-режима
+  `out\install-esp.ps1`, поддержка `MEDIAPROBE` в `read-log.ps1`/`verify-log.ps1`,
+  исправление `bar0-read.py` (`0x00823830`). Свежие аппаратные PASS-логи:
+  `esp-log-release101-vbios-stock.txt` (4828 мс) и
+  `esp-log-release101-fgpc350.txt` (4826 мс), `verify-log.ps1` код 0.
+- `1.0.1` (тег `v1.0.1`): ESP-загрузчик
   `cmp70hx-unlock-1.0.1.efi`, **MD5 `3E1E2FB3D72777428CE8B9E1C23309AA`**,
   707584 байт, SHA-256 `825CE9B4BF24E091E65FCC6D06399B341B6F30C0C29CFB33077275D763D8C0E1`.
   Включает opt-in Quadro feature-tier override (`FX_QUADRO_OVR=1`, PR #372):
@@ -167,6 +192,20 @@ END   ---- end of log ----
   аппаратная A/B-матрица экспериментального GR-патча 616.92;
 - [`docs/PERFORMANCE-LEVERS-2026-12.md`](docs/PERFORMANCE-LEVERS-2026-12.md) —
   аудит новых рычагов производительности;
+- [`docs/FULL-UNLOCK-RESEARCH-2026-12-31.md`](docs/FULL-UNLOCK-RESEARCH-2026-12-31.md) —
+  масштабное исследование полной разблокировки (живые измерения 2026-12-31,
+  матрица всех направлений, аппаратные границы); сырые выводы —
+  [`out/research-2026-12-31/`](out/research-2026-12-31/README.md);
+- [`docs/UPSTREAM-REVIEW-2026-12-31.md`](docs/UPSTREAM-REVIEW-2026-12-31.md) —
+  обзор 36 коммитов `physicsdolphin/nv-uefi-unlocker` за 24 часа и их
+  применимость к CMP 70HX;
+- [`docs/NEW-PROJECTS-GLOBAL-SEARCH-2026-12-31.md`](docs/NEW-PROJECTS-GLOBAL-SEARCH-2026-12-31.md) —
+  глобальный поиск новых проектов разблокировки (S3-persistence, registry
+  VBIOS override, CMP 90HX SM_TTU/RT, Linux-набор Yrun00 и др.);
+- [`docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md`](docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md) —
+  пошаговый план проверки registry VBIOS override на CMP 70HX (только
+  производительность/частоты, не fuse-unlock); read-only разведка и dry-run
+  артефакты — [`out/vbios-override-2026-12-31/`](out/vbios-override-2026-12-31/README.md);
 - [`docs/QUADRO-BENCH.md`](docs/QUADRO-BENCH.md) — OpenGL A/B opt-in Quadro-оверрайда;
 - [`out/BUILDS.md`](out/BUILDS.md) — актуальные MD5 и аппаратные эталоны;
 - [`docs/history/`](docs/history/README.md) — полная хронология исследований.

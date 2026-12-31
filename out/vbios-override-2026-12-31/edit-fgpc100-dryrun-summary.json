@@ -1,0 +1,55 @@
+{
+  "operation": "plan",
+  "format": "pci-bit-npds-v3x",
+  "pci_device": "10de:248a",
+  "size": 557056,
+  "source_sha256": "642ce08408e5a00a266dac7f39eb91881cb22b73010621440646240309381c81",
+  "output_sha256": "69a9da94c347146667ca343be6ec571f607784c01ad31c187cfb94975adc94fe",
+  "changed_bytes": 5,
+  "byte_ranges": [
+    {
+      "after": "01a08601",
+      "before": "00000000",
+      "end_exclusive": 556860,
+      "start": 556856
+    },
+    {
+      "after": "9d",
+      "before": "c5",
+      "end_exclusive": 557056,
+      "start": 557055
+    }
+  ],
+  "integrity_repairs": [
+    {
+      "kind": "additive_checksum",
+      "offset": 557055
+    }
+  ],
+  "edits": [
+    {
+      "after": 100000,
+      "before": 0,
+      "field": "factory_gpc_offset_mhz",
+      "offset": 556856,
+      "stored_units": "layout byte"
+    }
+  ],
+  "affected_fields": [
+    {
+      "after": 100,
+      "before": 0,
+      "field": "factory_gpc_offset_mhz",
+      "requested": true,
+      "units": "MHz"
+    }
+  ],
+  "runtime_validation": {
+    "new_edit_hardware_tested": false,
+    "source_hardware_tested": null
+  },
+  "source": "vbios-stock.rom",
+  "requested": {
+    "factory_gpc_offset_mhz": "100"
+  }
+}

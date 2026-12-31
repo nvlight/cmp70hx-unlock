@@ -1,7 +1,9 @@
 # Технический статус CMP 70HX Unlock
 
-Актуально на 2026-12-24. Это каноническая техническая сводка; подробная
-хронология сохранена в [`history/`](history/README.md).
+Актуально на 2026-12-31. Это каноническая техническая сводка; подробная
+хронология сохранена в [`history/`](history/README.md). Полное исследование
+оставшихся путей и живые измерения 2026-12-31:
+[`FULL-UNLOCK-RESEARCH-2026-12-31.md`](FULL-UNLOCK-RESEARCH-2026-12-31.md).
 
 ## Что работает
 
@@ -9,7 +11,10 @@
 |---|---|---|
 | Compute | потолок issue-rate 1/32 снят, `pp512` ×11,25 | llama-bench, повторные прогоны |
 | Render | `GFX_SPEED_SELECT=0x4`, Cyberpunk 2077 50 fps / 135 Вт | игровой бенчмарк и аппаратные логи |
-| Частота | 1545 МГц под нагрузкой, без троттлинга | NVML/HWiNFO |
+| Quadro-фичи | `0x823808=0x03900888`, `FEAT_READOUT_0=0x300` (live 2026-12-31; в релизе 1.0.1/1.0.2) | ssdiag readback, OpenGL A/B (`QUADRO-BENCH.md`) |
+| FP64 | 0,185 TFLOPS (кремниевый тракт 1:64) | `out/research-2026-12-31/bench-fp-output.txt` |
+| Частота | 1545 МГц сток; **1890 МГц** с registry VBIOS override (`factory_gpc_offset_mhz=350`), без троттлинга | NVML/HWiNFO, `bench_fp` |
+| VBIOS override | +350 МГц: Cyberpunk 2077 **59,830 fps** медиана (+16,87 %), 140,88 Вт / 57 °C; **не fuse-unlock**; +400 МГц — FAIL | `vbios-loader verify`, `out/vbios-override-2026-12-31/` |
 | Память | 8 ГБ, 256 бит, около 608 ГБ/с | CUDA properties и бенчмарки |
 | PCIe | Gen1 x16 (перепайка владельца 2026-12-30); Gen2 software закрыт | `nvidia-smi` / NVML `pcie.link.*` |
 | Запуск | около 4,9 с вместо 218,1 с | `TIME ... final` и внешний замер |
@@ -61,6 +66,58 @@
   Снятие и проверку журнала выполняет только агент; пользователь делает
   только перезагрузку.
 - Поддерживается только CMP 70HX GA104 8 ГБ, PCI ID `10de:248a`.
+- **Уточнение 2026-12-31 (живые измерения и аппаратный прогон):**
+  - Quadro feature-tier override применён вживую (`0x823808=0x03900888`,
+    `0x823814=0x300`), подтверждён OpenGL-прогоном; комбинированный
+    `unlock_fullprobe.efi` (`74039352B4EFF4CC906639E14F0BB256`, 718848 байт)
+    загружен на железе 2026-12-31 и прошёл `verify-log.ps1` (код 0, 7936 мс,
+    `out/esp-log-fullprobe-r0.txt`): `QDRV SET`, `READOUT_0=0x300`,
+    `MEDIAPROBE` NVENC/NVDEC = `UNCHANGED`,
+    `RBPROBE VERDICT REJECT no_bar1_rebar_capability`, `GRTOPO PRE==POST`.
+    На ESP установлен релиз 1.0.1/1.0.2 (тот же бинарник `3E1E2FB3…`,
+    Quadro); свежие логи загрузок после переустановки сняты и прошли
+    `verify-log.ps1` (код 0): `esp-log-release101-vbios-stock.txt` (4828 мс),
+    `esp-log-release101-fgpc100.txt` (4834 мс),
+    `esp-log-release101-fgpc200.txt` (4823 мс),
+    `esp-log-release101-fgpc300.txt` (4833 мс),
+    `esp-log-release101-fgpc350.txt` (4826 мс).
+  - Аппаратные RT-ядра **не подтверждены и не включены**:
+    `OPT_SM_TTU_EN (0x00820168)=0`, запись `0x820168←1` отброшена; после
+    Quadro override остаются `d3d12_raytracing_tier=10` (DXR 1.0,
+    программный fallback) и отсутствие `VK_KHR_ray_query`. Cyberpunk RT Medium
+    8,75 fps доказывает лишь работоспособность DXR 1.0-пути, а не RT-ядер.
+  - Media-банк OPT-теней (`0x820378`/`0x820414`) измерен `MEDIA_PROBE`:
+    V67-запись отброшена (`UNCHANGED`), в Windows значения те же.
+    Аппаратный NVJPG на GA104 отсутствует архитектурно (`nvjpeg` HW engines=0,
+    `NVJPEG_BACKEND_HARDWARE` → `ARCH_MISMATCH`).
+  - ReBAR: в конфиге устройства нет extended capability `0x15`; BAR1 64 МиБ;
+    prefetch-окно root port 2 ГиБ; `RBPROBE` подтвердил
+    `REJECT no_bar1_rebar_capability`.
+  - `nvmlDeviceGetGpcClkMinMaxVfOffset` на Windows 616.92 — `NOT_SUPPORTED`;
+    MSI Afterburner установлен со стоковым профилем, разгон не применялся.
+  - Registry VBIOS override (`Panchovix/nvidia-windows-vbios-vix-loader` +
+    `nvbios.exe`, без прошивки SPI) проверен на CMP 70HX: поле
+    `factory_gpc_offset_mhz` поднимает Max Clocks 1545 → 1635 (+100) →
+    1740 (+200) → 1845 (+300) → **1890 МГц (+350)**; медиана Cyberpunk 2077
+    51.195 → 54.077 → 56.670 → 58.965 → **59.830 fps** (+16,87 % к baseline
+    при 140,9 Вт / 57 °C, throttle только idle `0x1`). Это **не fuse-unlock**
+    (SM/L2/media/RT/Gen2 не меняются), а performance-рычаг. **+400 МГц —
+    FAIL:** Max Clocks 1935 МГц, но все 3 попытки Cyberpunk упали во время
+    бенчмарка (`0x80000003`, каталоги пустые без `summary.json`), поэтому
+    максимум стабильного — **+350 (1890 МГц)**. План и все
+    артефакты: [`PLAN-VBIOS-OVERRIDE-2026-12-31.md`](PLAN-VBIOS-OVERRIDE-2026-12-31.md),
+    [`../out/vbios-override-2026-12-31/`](../out/vbios-override-2026-12-31/README.md).
+    Окно `CrashReporter.exe` после завершённого бенчмарка считается штатным
+    (не FAIL) и закрывается агентом автоматически.
+  - Повторный глобальный поиск новых проектов 2026-12-31:
+    [`NEW-PROJECTS-GLOBAL-SEARCH-2026-12-31.md`](NEW-PROJECTS-GLOBAL-SEARCH-2026-12-31.md).
+    Новых аппаратных анлоков для 70HX нет; найдены непроверенные механизмы S3-
+    persistence (`BrightRaider/universal-gpu-unlock`, `0x248A` не поддерживается)
+    и registry VBIOS override без флеша (`Panchovix/...`; проверен на 70HX
+    2026-12-31: +350 МГц PASS, 1890 МГц, 59,830 fps; +400 FAIL; не fuse-unlock).
+    `NanChi765/CMP-90HX-GEN3-Research` сообщает DXR Tier 1.2
+    через `SM_TTU` на GA102 — на нашей GA104 та же запись (pre-OS QDRV) даёт
+    только DXR 1.0, `0x820168=0`.
 
 Read-only запрос native Linux NVIDIA RM выполнен и закрыл runtime-ветку:
 текущий render охватывает весь доступный OTP-предел. Получение 48 SM потребует
@@ -158,7 +215,8 @@ Host2Jtag, LC2 mirror или серии retrain без нового механи
 |---|---|---:|---|
 | 1.0.0 / v3.52 | `C68878AFAFD0D2D246D2E25C5ACBD888` | 680960 | опубликованный релиз |
 | `rollback-2026-10-10` | `3C076AF7CF7C2BDA65FDA01F7678982C` | 680960 | текущий проверенный аппаратный эталон |
-| 1.0.1 / HEAD | `3E1E2FB3D72777428CE8B9E1C23309AA` | 707584 | релиз `v1.0.1`, GCC 12.5.0, `FX_QUADRO_OVR=1`: PASS ESP-лог `esp-log-esp-quadro-r0.txt` (4824 мс, `verify-log` код 0), AON `ssdiag-quadro-r0.txt` (`0x300`), OpenGL A/B ×18–53, Cyberpunk без изменения |
+| 1.0.2 / HEAD | `3E1E2FB3D72777428CE8B9E1C23309AA` | 707584 | релиз `v1.0.2` (2026-12-31): EFI-бинарник не изменён относительно 1.0.1; обновлены docs/tools; свежие PASS-логи `esp-log-release101-vbios-stock.txt` (4828 мс) и `esp-log-release101-fgpc350.txt` (4826 мс), `verify-log` код 0 |
+| 1.0.1 | `3E1E2FB3D72777428CE8B9E1C23309AA` | 707584 | релиз `v1.0.1`, GCC 12.5.0, `FX_QUADRO_OVR=1`: PASS ESP-лог `esp-log-esp-quadro-r0.txt` (4824 мс, `verify-log` код 0), AON `ssdiag-quadro-r0.txt` (`0x300`), OpenGL A/B ×18–53, Cyberpunk без изменения |
 | 1.0.0 + ESP (до 1.0.1) | `38E954E1FE9665FF16A1CC9CCB8889A6` | 705536 | ESP-сборка (GCC 12, source `c474761`, PASS записан `05ce6dc`): PASS ESP-лог `esp-log-bootnext-r4.txt` (4774 мс, `verify-log` код 0), `esp-log-esp-70hx-after-switch.txt` (4778 мс) |
 
 Эталон в скриптах (`3C076AF7…`, 680960) остаётся неизменным до отдельного

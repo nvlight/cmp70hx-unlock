@@ -131,6 +131,37 @@ SM48PROBE REFUSED precondition raw=... status=... gpc_disable=...
 UEFI-лога не доказывается: вердикт — число SM в Windows после загрузки
 (32 вместо 30). В релизной сборке маркеров нет.
 
+### Media-disable shadow probe (MEDIA_PROBE)
+
+Сборка `MEDIA_PROBE=1` (цель `unlock_mediaprobe.efi`, только вместе с
+census) выполняет два волатильных V67-выстрела по media-полям
+(`OPT_NVENC_DISABLE 0x820414`, `OPT_NVDEC_DISABLE 0x820378`) по образцу
+xrip PR #82 — но на GA104 примитив re-sense из тех PR не работает
+(#169), поэтому проба именно замеряет, пишется ли media-банк:
+
+```text
+MEDIAPROBE BEGIN v67-write nvdec_dis=... nvenc_dis=... stat_nd=... stat_ne=...
+MEDIAPROBE GATES en_sw=... dsov=... fuwdata_plm=... resense=... ttu_cand_21168=... nvjpg_dis=...
+MEDIAPROBE V67WR NVENC addr=0x00820414 rb=... status=... res=CLEARED|UNCHANGED
+MEDIAPROBE V67WR NVDEC addr=0x00820378 rb=... status=... res=CLEARED|UNCHANGED
+MEDIAPROBE REFUSED precondition ...
+```
+
+`REFUSED` — interlock не увидел census-значений (`disables 1/1,
+statuses 3/1`). Второй выстрел идёт после свежего FLR-цикла, который
+может переснять первый: вердикт по каждому полю — его собственная
+строка `V67WR` до следующего FLR. В релизной сборке маркеров нет.
+
+`out/read-log.ps1` включает `MEDIAPROBE` в сводку ключевых строк;
+`out/verify-log.ps1` при наличии блока требует ровно один `BEGIN`, один
+`GATES` и либо две строки `V67WR` (NVENC и NVDEC), либо один `REFUSED`.
+Если блока нет, проверяющий печатает `Note` и не меняет код возврата.
+Каждый `MEDIAPROBE V67WR` выполняет собственный `early_unlock_path`, поэтому
+ожидаемое число `WPR2 ESTABLISHED` в `verify-log.ps1` увеличивается на число
+таких строк (на прогоне fullprobe: 3 базовых + 2 = 5). Комбинированная
+исследовательская сборка `FULL_PROBE=1` дополнительно включает `QDRV` и
+`RBPROBE`; их контракты — в разделах выше.
+
 ### Read-only fuse-row dump (SM48 Phase 4 prep)
 
 Сборка `FUSEROWS=1` (цель `unlock_fuserows.efi`, только вместе с

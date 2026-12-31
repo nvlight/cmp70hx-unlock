@@ -1,0 +1,17 @@
+Baseline 2026-12-31 (boot of unlock_fullprobe at 10:09:54, functional state identical to release 1.0.1:
+SS0=0x88888888 SS1=0x00000008 PLM=0xffffffff GFX_SPEED_SELECT=0x4 Quadro 0x823814=0x300;
+release 1.0.1 was installed on ESP at 10:20 but not yet booted).
+Driver 616.92 (32.0.16.1692), NVIDIA-patcher R0, nvlddmkm.sys sha256 1F0D932D...
+Cyberpunk 2077 2.12, 1920x1080 High, RT off, DLSS off, DRS off, vsync off (UserSettings.json == pre-RT backup).
+
+Run 1 benchmark_2026-12-31_13-03-34: averageFps=51.195 minFps=41.849 maxFps=66.845 frames=3287 time=64.2
+Run 2 benchmark_2026-12-31_13-05-37: averageFps=51.270 minFps=42.198 maxFps=66.321 frames=3293 time=64.2
+Run 3 benchmark_2026-12-31_13-07-34: averageFps=50.990 minFps=41.681 maxFps=66.101 frames=3275 time=64.2
+MEDIAN averageFps=51.195  minFps median=41.849
+
+Telemetry (609 samples, 500 ms): sm_max=1545 MHz, sm_median=1545 MHz, power_max=129.42 W, temp_max=56 C,
+throttle_reasons=0x0000000000000001 only (idle bit; no power/thermal slowdown).
+bench_fp.exe: FP32=10.841 TFLOPS, FP64=0.185 TFLOPS, FP64/FP32=1:58.5, D2D=244.8 GB/s accounted.
+
+Stock VBIOS override loaded into registry at 2026-12-31 13:09 (payload-stock.bin 473088 bytes sha256 7cfea3ba...);
+awaiting reboot. Registry backup: C:\Temp\70hx-vbios\reg-0002-before-stock.reg.

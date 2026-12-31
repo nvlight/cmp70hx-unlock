@@ -1,0 +1,18 @@
+Stage 3C-intermediate (factory_gpc_offset_mhz=+350 payload) result after reboot 2026-12-31 15:02:11:
+- vbios-loader verify --gpu 0: override-active (verified byte by byte)
+  running VBIOS 473088 bytes sha256 7fd6af705f335a7f82fa5b57b8198b37b3afac371d4b03e38d562dc6c03c9be9
+- vbios-loader status: override vbios 473088 bytes sha256 7fd6af70..., EnableGpuFirmware not set
+- ssdiag: 0x823808=0x03900888, 0x823814=0x00000300, SS0=0x88888888, SS1=0x00000008, GFX_SPEED_SELECT=0x4; 0x8c1c0=0x00120000
+- nvidia-smi Max Clocks Graphics/SM = 1890 MHz
+- bench_fp: FP32=13.256 TFLOPS, FP64=0.227, ratio 1:58.4, D2D 251.6 GB/s
+- 3 Cyberpunk runs via run_cyberpunk_fast.ps1 (1920x1080 High RT off DLSS off DRS off vsync off):
+  15-04-35: 59.798 fps (min 48.854, frames 3842, 1% low 45.93), exit 0, REDEngineErrorReporter killed (pid 12284)
+  15-06-18: 59.830 fps (min 48.885, frames 3843, 1% low 46.64), exit 0, REDEngineErrorReporter killed (pid 13640)
+  15-07-59: 59.869 fps (min 49.172, frames 3847, 1% low 46.51), exit 0, REDEngineErrorReporter killed (pid 13440)
+  MEDIAN averageFps=59.830 vs baseline 51.195 = +16.87% (vs +300 58.965 = +1.47%; vs historical R0 52.056 = +14.92%)
+  MEDIAN minFps=48.885 vs baseline 41.849 = +16.82%
+  MEDIAN 1% low=46.512 vs baseline 38.685 = +20.23%
+- Telemetry (541 samples): sm_max=1890 MHz, sm_median=1890 MHz, power_max=140.88 W, temp_max=57 C, throttle only 0x1 idle.
+- Crash-window auto-close: REDEngineErrorReporter detected and killed on all 3 runs (remaining=0 each time; 0 crash processes left after the test). All 3 benchmarks completed with summary.json + frames.csv.
+- Fresh ESP log: out/esp-log-release101-fgpc350.txt; verify-log.ps1 RC 0.
+- CONCLUSION: +350 PASS. Max stable tested setting is now +350 (1890 MHz, 59.830 fps median, +16.87% vs baseline). +400 FAIL (mid-benchmark crashes, empty dirs).

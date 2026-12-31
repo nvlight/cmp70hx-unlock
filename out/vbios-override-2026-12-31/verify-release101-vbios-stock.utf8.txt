@@ -1,0 +1,38 @@
+  (лог вырезан из транскрипта; сводка и подсказки отброшены)
+=== esp-log-release101-vbios-stock.txt (73941 байт тела) ===
+  OK   гейты открыты 2 из 2
+  OK   GFX_SPEED_SELECT=0x00000004 SET (50 fps / 135 W)
+  OK   вердикт: UNLOCKED (compute + render)
+  --     по значениям: compute=True render=True
+  OK   вердикт согласован с фактом записи GFX_SPEED_SELECT
+  OK   на консоль ушло 7 прямых строк (карта, Unlocking, рамка из 5) - счётчик FINAL
+  OK   кольцо выгружено в лог (входов в fx_pr_dump: 1)
+  OK   вывод до кольца сохранён в лог (910 символов, потерь нет)
+  OK   нет ни одного dbg=0x007E0009
+  OK   нет ни одного 'FWSEC ours FAIL'
+  OK   WPR2 ESTABLISHED 3 раз (ровно как предсказано: маски+1 (2+1), маски взяты из тела лога)
+  OK   ни одна маска не осталась закрытой (2 открыто)
+  OK   маркер END на месте - приложение дописало лог
+  --   END: dbg=0xDA550000 - диагностическое значение движка, критерием НЕ является (см. комментарий в скрипте)
+  OK   END: PLM=0xFFFFFFFF
+  OK   QUIESCE calls=13 fast=10 slow=3 max=260472us
+  --   бюджет исчерпан 3 раз из 13 - см. max=260472us
+  OK   QSLOW: 3 поимённых медленных мест (это крупнейшая статья бюджета)
+  --     rr: [E1] BL reset-ready  x2  cpuctl=0x00000010  520.4 ms всего
+  --     rr: post-WPR2 sec2 ready  x1  cpuctl=0x00000010  260.5 ms всего
+  --   RESETREADY calls=13 skipped=10 early=0 total=168276us
+  OK   BARR: BAR0 встал во всех 2 случаях (строки разобраны только из BARR)
+  OK   FLRREADY calls=3 fast=3 waited=0 never=0 max=0us  last_id=0x10DE
+  --   устройство ответило всегда; max=0 мкс - это и есть измеренная величина для этапа 14 (пауза 300 мс)
+  --   нет GRTOPOFMT - read-only topology census в этой сборке выключен
+  --   нет SM48PROBE - SM48 volatile probe в этой сборке выключен
+  --   нет FUSEROWS1 - fuse-row dump в этой сборке выключен
+  --   нет SWIFF1 - SW-IFF host-тест в этой сборке выключен
+  --   нет SWIFFARM - SW-IFF arm в этой сборке выключен
+  --   нет SWIFF2 - SW-IFF interleaved тест в этой сборке выключен
+  --   нет RBPROBE - read-only ReBAR probe в этой сборке выключен
+  --   нет MEDIAPROBE - media-disable shadow probe в этой сборке выключен
+  --   счётчик прогона: 4832 мс
+
+ПРИЁМКА ПРОГОНА ПРОЙДЕНА. Рендер жив, compute жив.
+Теперь можно записывать прогон в out/BUILDS.md как VERIFIED.

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "operation": "normalize",
+  "representation": "ampere-relocated-v1",
+  "source": "vbios-fgpc100.rom",
+  "source_sha256": "69a9da94c347146667ca343be6ec571f607784c01ad31c187cfb94975adc94fe",
+  "source_size": 557056,
+  "output_sha256": "05baa16f980883568aae1c2e3e51e06df0ecccccfaed5fe1e02e9d79423d91d0",
+  "output_size": 473088,
+  "archival_identity_checked": false,
+  "note": "Experimental, not hardware validated. Verified only while exporting from the source ROM; inspect and verify may not recognize this payload, so re-run normalize on the source to re-verify. Transport export only. Deployment must bind and verify the original archival board identity.",
+  "output": "payload-fgpc100.bin"
+}

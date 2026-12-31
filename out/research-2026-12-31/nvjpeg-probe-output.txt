@@ -1,0 +1,21 @@
+input=C:\Users\Administrator\AppData\Local\Temp\Inventory.jpg bytes=3601
+BACKEND 0 DEFAULT create_rc=0
+  hw_decoder_info rc=0 engines=0 cores_per_engine=0
+  hw_encoder_info rc=0 engines=0
+  decode=98x146 rc_first=0 rc_loops=0 checksum=1318874 iters=200 total_ms=15.161 MPps=188.7
+BACKEND 1 HYBRID create_rc=0
+  hw_decoder_info rc=0 engines=0 cores_per_engine=0
+  hw_encoder_info rc=0 engines=0
+  decode=98x146 rc_first=0 rc_loops=0 checksum=1318874 iters=200 total_ms=14.936 MPps=191.6
+BACKEND 2 GPU_HYBRID create_rc=0
+  hw_decoder_info rc=0 engines=0 cores_per_engine=0
+  hw_encoder_info rc=0 engines=0
+  decode=98x146 rc_first=0 rc_loops=0 checksum=1318874 iters=200 total_ms=16.517 MPps=173.3
+BACKEND 3 HARDWARE create_rc=7
+BACKEND 4 GPU_HYBRID_DEVICE create_rc=0
+  hw_decoder_info rc=0 engines=0 cores_per_engine=0
+  hw_encoder_info rc=0 engines=0
+  decode=98x146 rc_first=0 rc_loops=0 checksum=1318874 iters=200 total_ms=14.946 MPps=191.5
+BACKEND 5 HARDWARE_DEVICE create_rc=7
+CREATE_EX HARDWARE rc=7
+NVJPEG_PROBE_DONE

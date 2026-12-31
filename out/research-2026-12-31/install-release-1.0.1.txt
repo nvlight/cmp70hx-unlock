@@ -1,0 +1,28 @@
+  OK   CMP 70HX found: NVIDIA GeForce RTX 3070 Ti
+=== CMP 70HX unlock: install on system ESP ===
+    EFI: C:\Users\Administrator\cmp70hx-win\src\cmp70hx-unlock-1.0.1.efi
+  OK   markers present (70HX profile, GFX, canary, ESPLOG)
+  WARN EFI md5 3E1E2FB3D72777428CE8B9E1C23309AA (707584 bytes) differs from reference 3C076AF7CF7C2BDA65FDA01F7678982C - acknowledged via -AllowNewBuild
+  WARN this build becomes the reference only after a PASS log on hardware.
+    ESP: disk 0 partition 2 (300 MiB)
+  OK   ESP mounted at Z:
+  OK   BCD backed up to C:\Users\Administrator\cmp70hx-win\out\esp-bcd-backup-20261231-102011.bcd
+  OK   manifest written to C:\Users\Administrator\cmp70hx-win\out\esp-install-manifest-20261231-102011.txt
+  OK   unlock EFI -> Z:\EFI\70HX\70HXUNLK.EFI (md5 verified)
+  OK   preallocated log file Z:\EFI\70HX\70HXLOG.DAT (4194304 bytes, zeroed)
+  OK   fallback bootx64.efi -> Z:\EFI\Boot\bootx64.efi (md5 verified)
+  OK   bootmgfw.efi untouched (md5 unchanged)
+  OK   reusing existing 'CMP 70HX Unlock' entry {723d4242-aff6-11ee-b20b-e2213d0fdf42}
+  OK   entry is FIRST in BootOrder; existing firmware entries preserved
+  OK   entry verified: {723d4242-aff6-11ee-b20b-e2213d0fdf42} path=\EFI\70HX\70HXUNLK.EFI
+
+================================================================================
+ INSTALLED ON ESP
+================================================================================
+  EFI      Z:\EFI\70HX\70HXUNLK.EFI (md5 3E1E2FB3D72777428CE8B9E1C23309AA)
+  log      Z:\EFI\70HX\70HXLOG.DAT (4194304 bytes; read with out\pull-log.ps1 -EspFile)
+  fallback \EFI\Boot\bootx64.efi (original: bootx64.efi.70hx.bak)
+  BCD      backup C:\Users\Administrator\cmp70hx-win\out\esp-bcd-backup-20261231-102011.bcd, manifest C:\Users\Administrator\cmp70hx-win\out\esp-install-manifest-20261231-102011.txt
+  every boot: unlock runs pre-OS, then Windows loads with no POST in between.
+  rollback: out\install-esp.ps1 -Remove
+  The change is NOT tested until the next boot's log passes verify-log.

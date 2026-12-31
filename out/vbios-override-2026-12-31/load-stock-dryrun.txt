@@ -1,0 +1,9 @@
+GPU 0: NVIDIA GeForce RTX 3070 Ti
+  PCI 01:00.0, ID 10de:248a subsystem 248a10de, ampere
+  driver 616.92 (32.0.16.1692)
+  driver key: {4d36e968-e325-11ce-bfc1-08002be10318}\0002
+  payload: ampere, 473088 bytes stored (file 473088 bytes; 0 leading and 0 trailing bytes not stored)
+Planned registry changes:
+  set VixLoaderPreviousEnableGpuFirmware = REG_SZ absent
+  set vbios = REG_BINARY 473088 bytes, sha256 7cfea3ba506a2a2487e9f80f1b9c4e736bd386a08d52e62706b1b3877dbd6be5
+Dry run: nothing was written.

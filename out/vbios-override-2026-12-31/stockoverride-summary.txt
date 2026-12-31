@@ -1,0 +1,12 @@
+Stage 1 (stock relocated VBIOS override) result after reboot 2026-12-31 13:12:21:
+- ESP build: release 1.0.1 MD5 3E1E2FB3D72777428CE8B9E1C23309AA; fresh log out/esp-log-release101-vbios-stock.txt
+  (verify-log.ps1 RC 0, TIME final 4828 ms, QDRV SET, 2/2 masks, GFX_SPEED_SELECT=4)
+- vbios-loader verify --gpu 0: override-active ("The driver is using the stored override (verified byte by byte)")
+  running VBIOS 473088 bytes sha256 7cfea3ba506a2a2487e9f80f1b9c4e736bd386a08d52e62706b1b3877dbd6be5
+- vbios-loader status: override vbios 473088 bytes sha256 7cfea3ba..., EnableGpuFirmware not set (saved absent)
+- ssdiag readback: 0x823808=0x03900888, 0x823814=0x00000300, SS0=0x88888888 SS1=0x8, GFX_SPEED_SELECT=0x4, 0x820168=0
+- bench_fp: FP32=10.839 TFLOPS FP64=0.185 TFLOPS ratio=1:58.5 D2D=243.9 GB/s
+- Cyberpunk 3-run baseline median=51.195 fps (minFps median 41.849)
+- Cyberpunk stock-override run benchmark_2026-12-31_13-15-06: averageFps=51.765 minFps=42.361 maxFps=66.636
+  (telemetry 213 samples: sm_max=1545 MHz, power_max=129.98 W, temp_max=55 C, throttle=0x1 idle only)
+=> Stage 1 PASS: registry VBIOS override mechanism works on CMP 70HX / driver 616.92 with stock image.

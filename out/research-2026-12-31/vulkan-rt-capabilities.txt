@@ -1,0 +1,12 @@
+	VK_EXT_mesh_shader                            : extension revision 1
+	VK_EXT_ray_tracing_invocation_reorder         : extension revision 2
+	VK_KHR_cooperative_matrix                     : extension revision 2
+	VK_KHR_ray_tracing_maintenance1               : extension revision 1
+	VK_KHR_ray_tracing_pipeline                   : extension revision 1
+	VK_NV_cooperative_matrix                      : extension revision 1
+	VK_NV_cooperative_matrix2                     : extension revision 1
+	VK_NV_cooperative_matrix_decode_vector        : extension revision 1
+	VK_NV_mesh_shader                             : extension revision 1
+	VK_NV_ray_tracing                             : extension revision 3
+	VK_NV_ray_tracing_invocation_reorder          : extension revision 1
+	rayTracingInvocationReorderReorderingHint = RAY_TRACING_INVOCATION_REORDER_MODE_NONE_EXT

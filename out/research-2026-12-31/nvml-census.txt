@@ -1,0 +1,31 @@
+устройств NVML: 1 (rc=0)
+устройство [0]: NVIDIA CMP 70HX
+
+== VF-offset (главный вопрос) ==
+  GetGpcClkMinMaxVfOffset rc=3 (NOT_SUPPORTED) Ч не поддержано
+== clocks ==
+  ClockInfo graphics                           420 ћ√ц
+  MaxClockInfo graphics                        1545 ћ√ц
+  MaxCustomerBoostClock graphics               Ќ≈ƒќ—“”ѕЌќ (rc=3 NOT_SUPPORTED)
+  ClockInfo SM                                 420 ћ√ц
+  MaxClockInfo SM                              1545 ћ√ц
+  MaxCustomerBoostClock SM                     Ќ≈ƒќ—“”ѕЌќ (rc=3 NOT_SUPPORTED)
+  ClockInfo mem                                405 ћ√ц
+  MaxClockInfo mem                             9501 ћ√ц
+  MaxCustomerBoostClock mem                    Ќ≈ƒќ—“”ѕЌќ (rc=3 NOT_SUPPORTED)
+  SupportedClocks graphics                       rc=2 (INVALID_ARGUMENT) n=1024
+  SupportedClocks SM                             rc=6 (INSUFFICIENT_SIZE) n=1024
+  LockedClocks: символа в этой NVML нет
+== power ==
+  PowerLimits min/max/default: 100000 / 220000 / 0 м¬т
+  PowerManagementLimit (текущий)               220000 м¬т
+  Power draw сейчас                            11862 м¬т
+== PCIe / состо€ние ==
+  PcieLinkGeneration current                   1
+  PcieLinkGeneration device max                2
+  PcieLinkWidth current                        16 lanes
+  PcieLinkWidth max                            16 lanes
+  PerformanceState (0=P0)                      P8
+  Temperature GPU                              32 C
+
+“олько чтение (GET). «аписей в драйвер/железо не было.

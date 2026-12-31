@@ -346,6 +346,14 @@ if ($ExpectWpr2 -gt 0) {
         $want += 1
         $why += " +1 SM48 V67-проба (свой early_unlock_path)"
     }
+    # MEDIA_PROBE runs one fresh FLR + early_unlock_path per media field
+    # (NVENC, NVDEC); each establishes WPR2 once (measured: fullprobe-r0,
+    # 2 masks -> 3 base + 2 shots = 5).
+    $mpShots = [regex]::Matches($text, '(?m)^MEDIAPROBE V67WR ').Count
+    if ($mpShots -gt 0) {
+        $want += $mpShots
+        $why += (" +" + $mpShots + " MEDIAPROBE-выстрела (свой early_unlock_path)")
+    }
     # SWIFFARM interleaved: one early_unlock_path per prepatched slot
     # cycle (+ witness/ext/restore cycles).  Old falcgen r0 log: ABORTED
     # slot= with no WITNESS/EXT lines counts as its single shot.
@@ -701,6 +709,28 @@ if ($rbBegin.Count -eq 0) {
              " end=" + $rbEnd.Count + " state=" + $rbState.Count +
              " bridge=" + $rbBridge.Count + " aperture=" + $rbAperture.Count +
              " verdict=" + $rbVerdict.Count + ")")
+    }
+}
+
+# --- 9f. media-disable shadow probe (MEDIA_PROBE) -------------------------
+$mpBeg = [regex]::Matches($text, '(?m)^MEDIAPROBE BEGIN v67-write ')
+if ($mpBeg.Count -eq 0) {
+    Note "нет MEDIAPROBE - media-disable shadow probe в этой сборке выключен"
+} else {
+    $mpGates = [regex]::Matches($text, '(?m)^MEDIAPROBE GATES ')
+    $mpV67 = [regex]::Matches($text, '(?m)^MEDIAPROBE V67WR (NVENC|NVDEC) addr=0x[0-9a-fA-F]{8} rb=0x[0-9a-fA-F]{8} status=0x[0-9a-fA-F]{8} res=(CLEARED|UNCHANGED)\s*$')
+    $mpRef = [regex]::Matches($text, '(?m)^MEDIAPROBE REFUSED precondition ')
+    if ($mpBeg.Count -eq 1 -and $mpGates.Count -eq 1 -and
+        ($mpV67.Count -eq 2 -or ($mpRef.Count -eq 1 -and $mpV67.Count -eq 0))) {
+        if ($mpV67.Count -eq 2) {
+            Ok ("MEDIAPROBE: оба поля записаны V67 (" + $mpV67.Count + " строк V67WR)")
+        } else {
+            Ok "MEDIAPROBE: interlock отказал (REFUSED)"
+        }
+    } else {
+        Bad ("MEDIAPROBE: неоднозначный исход (begin=" + $mpBeg.Count +
+             " gates=" + $mpGates.Count + " v67=" + $mpV67.Count +
+             " refused=" + $mpRef.Count + ")")
     }
 }
 

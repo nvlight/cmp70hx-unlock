@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "operation": "normalize",
+  "result": {
+    "manifest": "payload-stock.bin.json",
+    "output": "payload-stock.bin",
+    "schema_version": 1,
+    "sha256": "7cfea3ba506a2a2487e9f80f1b9c4e736bd386a08d52e62706b1b3877dbd6be5"
+  },
+  "schema_version": 1
+}

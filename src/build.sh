@@ -297,6 +297,16 @@ if [ "${SM48_PROBE:-0}" = "1" ]; then
                                -DSM48_PROBE=1
 fi
 
+# MEDIA_PROBE=1 - volatile V67 clear probe for GA104 media-disable shadows
+# (OPT_NVDEC_DISABLE/OPT_NVENC_DISABLE), modelled on xrip PR #82/#83.
+# Same placement/flags as SM48_PROBE above; see media_probe_shadows().
+if [ "${MEDIA_PROBE:-0}" = "1" ]; then
+    build_one unlock_mediaprobe -DRELEASE_BUILD -DMULTI_CARD -DPCIE_GEN2_REJOIN \
+                                -DFULL_NOGEN2 -DGEN2_LINK_TRY -DRENDER_MASKS \
+                                -DCHIP_SIZE_SCAN=1 -DFX_DIAG_GR_TOPOLOGY=1 \
+                                -DMEDIA_PROBE=1
+fi
+
 # Read-only GA104 Resizable BAR/XVE/bridge aperture census. The ordinary
 # release target above is still built first and receives neither this code nor
 # its RBPROBE strings.
@@ -306,6 +316,21 @@ if [ "${REBAR_PROBE:-0}" = "1" ]; then
     build_one unlock_rebar_probe -DRELEASE_BUILD -DMULTI_CARD -DPCIE_GEN2_REJOIN \
                                  -DFULL_NOGEN2 -DGEN2_LINK_TRY -DRENDER_MASKS \
                                  -DCHIP_SIZE_SCAN=1 -DREBAR_PROBE=1
+fi
+
+# FULL_PROBE=1 - next-boot research combination, NOT a release target:
+# the pending MEDIA_PROBE experiment plus the opt-in Quadro feature-tier
+# override and the read-only ReBAR/XVE/bridge census.  Keeps the exact
+# MEDIA_PROBE code path from the MEDIA_PROBE=1 target unchanged (the extra
+# defines are independent #if blocks); see docs/FULL-UNLOCK-RESEARCH-2026-12-31.md.
+#
+#   FULL_PROBE=1 BLOBS=/path/to/blobs bash build.sh
+if [ "${FULL_PROBE:-0}" = "1" ]; then
+    build_one unlock_fullprobe -DRELEASE_BUILD -DMULTI_CARD -DPCIE_GEN2_REJOIN \
+                               -DFULL_NOGEN2 -DGEN2_LINK_TRY -DRENDER_MASKS \
+                               -DCHIP_SIZE_SCAN=1 -DFX_DIAG_GR_TOPOLOGY=1 \
+                               -DMEDIA_PROBE=1 -DFX_QUADRO_OVR=1 \
+                               -DREBAR_PROBE=1
 fi
 
 # A write-capable target is intentionally unavailable until a complete CMP

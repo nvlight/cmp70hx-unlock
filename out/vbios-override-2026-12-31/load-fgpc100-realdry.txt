@@ -1,0 +1,8 @@
+GPU 0: NVIDIA GeForce RTX 3070 Ti
+  PCI 01:00.0, ID 10de:248a subsystem 248a10de, ampere
+  driver 616.92 (32.0.16.1692)
+  driver key: {4d36e968-e325-11ce-bfc1-08002be10318}\0002
+  payload: ampere, 473088 bytes stored (file 473088 bytes; 0 leading and 0 trailing bytes not stored)
+Planned registry changes:
+  set vbios = REG_BINARY 473088 bytes, sha256 05baa16f980883568aae1c2e3e51e06df0ecccccfaed5fe1e02e9d79423d91d0
+Dry run: nothing was written.

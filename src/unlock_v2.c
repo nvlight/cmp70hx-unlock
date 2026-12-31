@@ -866,6 +866,22 @@ fx_pr_console_dump(void)
 #error "SM48_PROBE requires FX_DIAG_GR_TOPOLOGY=1"
 #endif
 
+/* Volatile media-disable shadow probe (default off; absent from release).
+ * Modelled on xrip/cmp50hx-unlock PR #82/#83 (REXDEVRU): a second-stage
+ * volatile clear of OPT_NVDEC_DISABLE/OPT_NVENC_DISABLE shadows after the
+ * all-gates payload.  On TU102 that payload re-senses Row 0/1 and leaves
+ * EN_SW_OVERRIDE=1 with writable shadows; on GA104 the equivalent probes
+ * (#169: CMD_SENSE_CTRL no-op, DEBUGCTRL does not latch) were negative,
+ * and Phase 2b proved host/V67 writes to the raw OPT_TPC bank drop.
+ * The media-disable bank (0x820378/0x820414) itself was never written on
+ * GA104 - this probe closes that sub-path by measurement. */
+#ifndef MEDIA_PROBE
+#define MEDIA_PROBE 0
+#endif
+#if MEDIA_PROBE && !FX_DIAG_GR_TOPOLOGY
+#error "MEDIA_PROBE requires FX_DIAG_GR_TOPOLOGY=1"
+#endif
+
 /* Read-only fuse-row dump (SM48 Phase 4 prep; default off, diag builds
  * only).  Issues CMD_READ exclusively -- never CMD_WRITE/SENSE_CTRL. */
 #ifndef FX_DIAG_FUSEROWS
@@ -5655,6 +5671,96 @@ sm48_probe_tpc2(UINT64 v67Phys, UINT64 ucodePhys, UINT64 fwsecPhys,
     for (k = 0; k < 16; k++) mmio_read32(SEC2_ENGINE);
     mmio_write32(SEC2_ENGINE, 0x0);
     for (k = 0; k < 16; k++) mmio_read32(SEC2_ENGINE);
+}
+#endif
+
+#if MEDIA_PROBE
+static EFI_STATUS do_flr(void);
+static EFI_STATUS early_unlock_path(UINT64 ucodePhys, UINT64 fwsecPhys,
+                                    UINT64 wprMetaPhys);
+static EFI_STATUS booter_load_v67(UINT64 wprMetaPhys, UINT64 ucodePhys);
+
+/* MEDIA_PROBE (2026-12-31): volatile V67 writes clearing the GA104
+ * media-disable shadows OPT_NVENC_DISABLE (0x820414) and
+ * OPT_NVDEC_DISABLE (0x820378), one fresh FLR+booter cycle per field,
+ * same delivery pattern as sm48_probe_tpc2.  Interlocks require the
+ * exact census values (disables 1/1, statuses 3/1); gate state
+ * (EN_SW_OVERRIDE, DISABLE_SW_OVR_STAT, FUSEWDATA_PLM, RESENSE_DIS)
+ * and the TTU candidate word 0x821168 are logged read-only.  No fuse
+ * programming: FUSECTRL/FUSEADDR/FUSEWDATA are never touched. */
+static void
+media_probe_shadows(UINT64 v67Phys, UINT64 ucodePhys, UINT64 fwsecPhys,
+                    UINT64 wprMetaPhys)
+{
+    static const struct { UINT32 addr; UINT32 stat; const CHAR16 *name; }
+        ent[2] = {
+            { REG_FUSE_OPT_NVENC_DIS, REG_FUSE_STAT_NVENC, L"NVENC" },
+            { REG_FUSE_OPT_NVDEC_DIS, REG_FUSE_STAT_NVDEC, L"NVDEC" },
+        };
+    UINT32 ndDis = mmio_read32(REG_FUSE_OPT_NVDEC_DIS);
+    UINT32 neDis = mmio_read32(REG_FUSE_OPT_NVENC_DIS);
+    UINT32 ndStat = mmio_read32(REG_FUSE_STAT_NVDEC);
+    UINT32 neStat = mmio_read32(REG_FUSE_STAT_NVENC);
+    UINT32 i;
+
+    ulogf(L"MEDIAPROBE BEGIN v67-write nvdec_dis=0x%08x nvenc_dis=0x%08x "
+          L"stat_nd=0x%08x stat_ne=0x%08x\n",
+          ndDis, neDis, ndStat, neStat);
+    ulogf(L"MEDIAPROBE GATES en_sw=0x%08x dsov=0x%08x fuwdata_plm=0x%08x "
+          L"resense=0x%08x ttu_cand_21168=0x%08x nvjpg_dis=0x%08x\n",
+          mmio_read32(0x00820040U), mmio_read32(0x00820084U),
+          mmio_read32(0x008200F4U), mmio_read32(0x00821058U),
+          mmio_read32(0x00821168U), mmio_read32(REG_FUSE_OPT_NVJPG_DIS));
+    if (ndDis != 1U || neDis != 1U || ndStat != 3U || neStat != 1U ||
+        v67Phys == 0 || ucodePhys == 0) {
+        ulogf(L"MEDIAPROBE REFUSED precondition nd=0x%08x ne=0x%08x "
+              L"stat_nd=0x%08x stat_ne=0x%08x\n",
+              ndDis, neDis, ndStat, neStat);
+        return;
+    }
+
+    for (i = 0; i < 2; i++) {
+        UINT32 saveBar = cfg_read32(0x10) & ~0xFUL;
+        UINT32 wLo, wHi, rb, stRb;
+        INTN tries;
+        UINTN k;
+        volatile UINT32 *pv = (volatile UINT32 *)(UINTN)(v67Phys + 0xf948);
+        volatile UINT32 *pa = (volatile UINT32 *)(UINTN)(v67Phys + 0xf960);
+
+        (VOID)do_flr();
+        uefi_call_wrapper(BS->Stall, 1, 300000);
+        cfg_write32(0x10, saveBar);
+        enable_mem_decode();
+        gBar0Base = saveBar;
+
+        CopyMem((VOID *)(UINTN)v67Phys, v67_payload_bin, V67_SIZE);
+        __asm__ volatile("wbinvd" ::: "memory");
+        (VOID)early_unlock_path(ucodePhys, fwsecPhys, wprMetaPhys);
+
+        wLo = mmio_read32(REG_PFB_MMU_WPR2_LO);
+        wHi = mmio_read32(REG_PFB_MMU_WPR2_HI);
+        *pv = 0U;
+        *pa = ent[i].addr;
+        __asm__ volatile("wbinvd" ::: "memory");
+        (VOID)booter_load_v67(wprMetaPhys, ucodePhys);
+        mmio_write32(REG_PFB_MMU_WPR2_LO, wLo);
+        mmio_write32(REG_PFB_MMU_WPR2_HI, wHi);
+
+        rb = mmio_read32(ent[i].addr);
+        for (tries = 0; rb != 0U && tries < 400; tries++) {
+            uefi_call_wrapper(BS->Stall, 1, 1000);
+            rb = mmio_read32(ent[i].addr);
+        }
+        stRb = mmio_read32(ent[i].stat);
+        ulogf(L"MEDIAPROBE V67WR %s addr=0x%08x rb=0x%08x status=0x%08x "
+              L"res=%s\n", ent[i].name, ent[i].addr, rb, stRb,
+              (rb == 0U) ? L"CLEARED" : L"UNCHANGED");
+
+        mmio_write32(SEC2_ENGINE, 0x1);
+        for (k = 0; k < 16; k++) mmio_read32(SEC2_ENGINE);
+        mmio_write32(SEC2_ENGINE, 0x0);
+        for (k = 0; k < 16; k++) mmio_read32(SEC2_ENGINE);
+    }
 }
 #endif
 
@@ -18011,6 +18117,9 @@ efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 #endif
 #if SM48_PROBE
         sm48_probe_tpc2(v67Phys, ucodePhys, fwsecPhys, wprMetaPhys);
+#endif
+#if MEDIA_PROBE
+        media_probe_shadows(v67Phys, ucodePhys, fwsecPhys, wprMetaPhys);
 #endif
 #if FX_DIAG_GR_TOPOLOGY
         gr_topology_snapshot(L"POST");

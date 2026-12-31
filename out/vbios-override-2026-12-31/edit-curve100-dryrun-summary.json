@@ -1,0 +1,141 @@
+{
+  "operation": "plan",
+  "format": "pci-bit-npds-v3x",
+  "pci_device": "10de:248a",
+  "size": 557056,
+  "source_sha256": "642ce08408e5a00a266dac7f39eb91881cb22b73010621440646240309381c81",
+  "output_sha256": "8f73cda999572add27c588d4e049399bb320c4ef2722834226cc5b2b04d70af2",
+  "changed_bytes": 11,
+  "byte_ranges": [
+    {
+      "after": "d5",
+      "before": "ff",
+      "end_exclusive": 537699,
+      "start": 537698
+    },
+    {
+      "after": "010e",
+      "before": "00ff",
+      "end_exclusive": 542306,
+      "start": 542304
+    },
+    {
+      "after": "c842",
+      "before": "0000",
+      "end_exclusive": 542311,
+      "start": 542309
+    },
+    {
+      "after": "c842",
+      "before": "0000",
+      "end_exclusive": 542315,
+      "start": 542313
+    },
+    {
+      "after": "c842",
+      "before": "0000",
+      "end_exclusive": 542319,
+      "start": 542317
+    },
+    {
+      "after": "01",
+      "before": "00",
+      "end_exclusive": 542328,
+      "start": 542327
+    },
+    {
+      "after": "c0",
+      "before": "c5",
+      "end_exclusive": 557056,
+      "start": 557055
+    }
+  ],
+  "integrity_repairs": [
+    {
+      "kind": "additive_checksum",
+      "offset": 557055
+    }
+  ],
+  "edits": [
+    {
+      "after": -10994,
+      "before": -242,
+      "field": "gpc_curve_offset_mhz",
+      "offset": 537697,
+      "stored_units": "layout byte"
+    },
+    {
+      "after": 3585,
+      "before": -256,
+      "field": "gpc_curve_offset_mhz",
+      "offset": 542304,
+      "stored_units": "layout byte"
+    },
+    {
+      "after": -14336,
+      "before": 0,
+      "field": "gpc_curve_offset_mhz",
+      "offset": 542308,
+      "stored_units": "layout byte"
+    },
+    {
+      "after": 66,
+      "before": 0,
+      "field": "gpc_curve_offset_mhz",
+      "offset": 542310,
+      "stored_units": "layout byte"
+    },
+    {
+      "after": -14336,
+      "before": 0,
+      "field": "gpc_curve_offset_mhz",
+      "offset": 542312,
+      "stored_units": "layout byte"
+    },
+    {
+      "after": 66,
+      "before": 0,
+      "field": "gpc_curve_offset_mhz",
+      "offset": 542314,
+      "stored_units": "layout byte"
+    },
+    {
+      "after": -14336,
+      "before": 0,
+      "field": "gpc_curve_offset_mhz",
+      "offset": 542316,
+      "stored_units": "layout byte"
+    },
+    {
+      "after": 66,
+      "before": 0,
+      "field": "gpc_curve_offset_mhz",
+      "offset": 542318,
+      "stored_units": "layout byte"
+    },
+    {
+      "after": 256,
+      "before": 0,
+      "field": "gpc_curve_offset_mhz",
+      "offset": 542326,
+      "stored_units": "layout byte"
+    }
+  ],
+  "affected_fields": [
+    {
+      "after": 100,
+      "before": 0,
+      "field": "gpc_curve_offset_mhz",
+      "requested": true,
+      "units": "MHz"
+    }
+  ],
+  "runtime_validation": {
+    "new_edit_hardware_tested": false,
+    "source_hardware_tested": null
+  },
+  "source": "vbios-stock.rom",
+  "requested": {
+    "gpc_curve_offset_mhz": "100"
+  }
+}

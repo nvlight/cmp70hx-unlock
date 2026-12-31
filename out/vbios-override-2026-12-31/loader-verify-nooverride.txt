@@ -1,0 +1,7 @@
+GPU 0: NVIDIA GeForce RTX 3070 Ti
+  PCI 01:00.0, ID 10de:248a subsystem 248a10de, ampere
+  driver 616.92 (32.0.16.1692)
+  driver key: {4d36e968-e325-11ce-bfc1-08002be10318}\0002
+  running VBIOS (NvAPI): 557056 bytes, sha256 642ce08408e5a00a266dac7f39eb91881cb22b73010621440646240309381c81
+  stored override: none
+No override is stored, so the driver should be running the card's own VBIOS. If one was just removed, restart Windows first.

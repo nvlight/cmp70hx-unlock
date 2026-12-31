@@ -1,0 +1,6 @@
+GPU 0: NVIDIA GeForce RTX 3070 Ti
+  PCI 01:00.0, ID 10de:248a subsystem 248a10de, ampere
+  driver 616.92 (32.0.16.1692)
+  driver key: {4d36e968-e325-11ce-bfc1-08002be10318}\0002
+  override: vbios 473088 bytes, sha256 05baa16f980883568aae1c2e3e51e06df0ecccccfaed5fe1e02e9d79423d91d0
+  EnableGpuFirmware: not set (saved previous value: absent)

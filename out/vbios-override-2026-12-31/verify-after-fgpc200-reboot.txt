@@ -1,0 +1,7 @@
+GPU 0: NVIDIA GeForce RTX 3070 Ti
+  PCI 01:00.0, ID 10de:248a subsystem 248a10de, ampere
+  driver 616.92 (32.0.16.1692)
+  driver key: {4d36e968-e325-11ce-bfc1-08002be10318}\0002
+  running VBIOS (NvAPI): 473088 bytes, sha256 a95788e1ff02efc558136213cec2f7c48a9fc5166d2935e8af302e1c0e6a704a
+  stored override: 473088 bytes, sha256 a95788e1ff02efc558136213cec2f7c48a9fc5166d2935e8af302e1c0e6a704a
+The driver is using the stored override (verified byte by byte).

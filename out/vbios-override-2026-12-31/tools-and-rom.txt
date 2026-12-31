@@ -1,0 +1,5 @@
+vbios-loader.exe: 611328 bytes sha256=716e374974963ab858ad2db32d2468ea85609da81df113aa26269aaef3e27a38
+nvbios.exe: 9811968 bytes sha256=a8ade8d9173e87ddb171493cf35db1997e4d81ed09c83ad69918296bd146d948
+vbios-loader version: v0.5.1 (release 2026-12-18)
+nvbios version: 0.1.54 (release 2026-12-20)
+vbios-stock.rom: 557056 bytes sha256=642ce08408e5a00a266dac7f39eb91881cb22b73010621440646240309381c81 md5=44f9677c2b1c5589d5b39718e71000cf (NOT in git; C:\Temp\70hx-vbios)

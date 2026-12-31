@@ -1,0 +1,2 @@
+name, pci.bus_id, driver_version, pcie.link.gen.current, pcie.link.gen.max, pcie.link.width.current, pcie.link.width.max, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], clocks.max.memory [MHz], power.draw [W], power.limit [W], temperature.gpu, pstate
+NVIDIA CMP 70HX, 00000000:01:00.0, 616.92, 1, 2, 16, 16, 420 MHz, 1545 MHz, 405 MHz, 9501 MHz, 11.79 W, 220.00 W, 31, P8

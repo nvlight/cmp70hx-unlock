@@ -18,12 +18,12 @@
 | 30 → 46/48 SM через electrical VFI + FF | **заблокирован** | нет публичного GA104 goldilocks; одна карта, burn запрещён | потенциально 46–48 SM, но только при запасной карте |
 | Tensor FP32-accumulate speed-select (`SS0`/`SS1`) | **уже задействован** | совпадает с `Zagitta/gpu-unlock` (`10de:248a` в stable) | ×11,25 `pp512`; игры/FP32 не меняются |
 | `GFX_SPEED_SELECT` > `0x4` / соседние биты | **почти закрыт** | лестница `0x1..0x7` убывает после `0x4`; не проверены старшие биты и `0x823834` | ≥ +5 % fps при той же частоте |
-| Quadro-оверрайд `0x00823808 = 0x03900888` (PR #372) | **PASS на железе, измерен OpenGL A/B** | реализовано в `src/unlock_v2.c` за `FX_QUADRO_OVR=0`, проверено сборкой `3E1E2FB3…`: `QDRV SET`, AON `0x300`, OpenGL ×18–53 на затронутых профилях (`docs/QUADRO-BENCH.md`); на D3D12/Cyberpunk не измерялось | `FEAT_READOUT_0` `0x33 → 0x300`; стабильно и без регрессии UEFI/драйвера |
-| Частоты, V/F-кривая, память (OC/undervolt) | **candidate №1** | 1545 МГц при ~129 Вт и 0 % throttle → ~90 Вт неиспользованного бюджета; NVML/VBIOS-потолок не измерен | ≥ +5 % fps при разнице SM clock ≤2 % либо рост 1 % low |
+| Quadro-оверрайд `0x00823808 = 0x03900888` (PR #372) | **PASS на железе, измерен OpenGL A/B** | реализовано в `src/unlock_v2.c` за `FX_QUADRO_OVR=0`, проверено сборкой `3E1E2FB3…`: `QDRV SET`, AON `0x300`, OpenGL ×18–53 на затронутых профилях (`docs/QUADRO-BENCH.md`); 2026-12-31 применён вживую на текущей загрузке (`0x823814=0x300`) и подтверждён OpenGL-прогоном; на D3D12/Cyberpunk прироста не даёт | `FEAT_READOUT_0` `0x33 → 0x300`; стабильно и без регрессии UEFI/драйвера |
+| Частоты, V/F-кривая, память (OC/undervolt) | **candidate №1; VF-offset через NVML закрыт** | 1545 МГц при ~129 Вт в игре и 0 % throttle; NVML `GetGpcClkMinMaxVfOffset` на Windows 616.92 = `NOT_SUPPORTED`; Afterburner установлен со стоковым профилем, разгон не применялся | ≥ +5 % fps при разнице SM clock ≤2 % либо рост 1 % low |
 | VBIOS P-state/voltage таблица (offline) | **candidate (read-only)** | не разбиралась; ответ на вопрос, где именно заданы 1545 МГц и 220 Вт | конкретный регистр/таблица ограничения |
-| ReBAR/BAR1 (физический x16 уже выполнен) | **candidate №2** | владелец перепаял карту в x16, NVML подтверждает `width=16`, `gen.current=1`; read-only `REBAR_PROBE=1` ещё не прогонялся | BAR1 8 ГиБ, эффект на 1 % low/streaming при том же Gen1 |
+| ReBAR/BAR1 (физический x16 уже выполнен) | **нецелесообразно (8 ГиБ не помещается)** | 2026-12-31: extended cap `0x15` отсутствует, BAR1 64 МиБ, окно root port 2 ГиБ, `can_rebar=no`; 8 ГиБ BAR1 не помещается. `RBPROBE` в `unlock_fullprobe.efi`: `rebar_cap=absent`, `VERDICT REJECT no_bar1_rebar_capability` | BAR1 8 ГиБ, эффект на 1 % low/streaming — только при 8 ГиБ окне |
 | Альтернативный драйвер (`nvdriver`, 595.79 Legacy, 621.01) | **candidate (ранний)** | Linux `nvdriver` подтвердил 70HX в VFIO (CUDA), но GR/OC на 70HX не доказаны; Windows-ветка OC ещё не реализована | новая возможность GR/OC без патча драйвера |
-| RT / NVENC / NVDEC / NVJPG / L2 > 2 МБ | **закрыт** | fuse-отключения; L2/defective не восстанавливаются software | нет |
+| RT / NVENC / NVDEC / NVJPG / L2 > 2 МБ | **закрыт** | fuse-отключения; L2/defective не восстанавливаются software. 2026-12-31: hardware RT/TTU не подтверждён (`OPT_SM_TTU_EN 0x820168=0`, DXR 1.0 fallback, нет `VK_KHR_ray_query` даже после Quadro); NVJPG на GA104 отсутствует архитектурно (`nvjpeg` HW engines=0, `ARCH_MISMATCH`) | нет |
 
 ---
 
@@ -155,6 +155,13 @@ readback и игровой A/B с критерием > +5 % медианы пр�
    не сработает; тогда единственный программный путь — VF-кривая
    (`RM 0x2080D02D` / NVAPI), что на CMP-драйвере ещё предстоит проверить.
 
+   **Живой статус 2026-12-31:** `nvmlDeviceGetGpcClkMinMaxVfOffset` →
+   `NOT_SUPPORTED (rc=3)`; `SupportedGraphicsClocks` максимум 1545 МГц;
+   memory 9501 МГц; лимиты мощности 100/220/220 Вт. MSI Afterburner
+   установлен, профиль `VEN_10DE&DEV_248A...` — стоковый (`PowerLimit=100`,
+   `CoreClkBoost=0`, `MemClkBoost=0`). Разгон не применялся. FP64 измерен:
+   0,185 TFLOPS против 10,839 TFLOPS FP32 (1:58.5; кремний 1:64).
+
 ### 2.4. Новый драйверный ландшафт (ноябрь–декабрь 2026)
 
 | Проект | Что подтверждено для 70HX | Ограничение как performance-рычага |
@@ -197,6 +204,17 @@ R0 (616.92 + dartraiden).
 а не fuse-отключённый энкодер. Дополнительных SM/L2/RT-блоков программно
 не получить — это не мешает использовать уже активные 30 SM полностью
 (что и подтверждено native RM: `numGfxTpc=15`, `physGfxGpcMask=0x3C`).
+
+**Живые уточнения 2026-12-31:** `OPT_SM_TTU_EN` на GA10x — `0x00820168`
+(по nvgpu-заголовкам), на карте `0`; запись `0x820168 ← 1` отброшена.
+После живого Quadro override `d3d12_raytracing_tier=10` (DXR 1.0 fallback)
+и `VK_KHR_ray_query` отсутствует — аппаратные RT-ядра не подтверждены.
+`MEDIA_PROBE` в `unlock_fullprobe.efi` дал `UNCHANGED` для NVENC/NVDEC
+(OPT-тени не пишутся при `DSOV=1`/`0x821058=1`). NVJPG на GA104 отсутствует
+архитектурно: `nvjpegGetHardwareDecoderInfo` → `engines=0`,
+`NVJPEG_BACKEND_HARDWARE` → `ARCH_MISMATCH` (NVIDIA поддерживает HW JPEG
+только на A100/A30, Hopper, Ada, Blackwell, Jetson Thor). Подробности:
+[`FULL-UNLOCK-RESEARCH-2026-12-31.md`](FULL-UNLOCK-RESEARCH-2026-12-31.md).
 
 ---
 

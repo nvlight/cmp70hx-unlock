@@ -19,6 +19,10 @@
 | Адрес | Назначение | Рабочее значение |
 |---|---|---|
 | `0x00823800` | маска страницы GFX selector | `0xFFFFFFFF` |
+| `0x00823804` | FEAT_OVR_PLM (гейт FEAT-страницы) | `0xFFFFFFFF` |
+| `0x00823808` | FEAT_OVR_QUADRO (PR #372) | `0x03900888` (сток `0x01100380`) |
+| `0x00823814` | FEAT_READOUT_0 | `0x00000300` при Quadro (сток `0x00000033`) |
+| `0x00823818` | FEAT_READOUT_1 (скорость) | `0x00000000` = full speed |
 | `0x00823B04` | вторая необходимая render-маска | `0xFFFFFFFF` |
 | `0x00823830` | GFX_SPEED_SELECT | `0x00000004` |
 
@@ -46,8 +50,9 @@ Release-цикл открывает ровно две render-маски. Ста�
 | `0x00022454` | `PTOP_SCAL_NUM_LTCS` |
 | `0x00022470` | `PTOP_FS_STATUS` |
 
-Формат 2 (`GRTOPOFMT 2`, SM48 Phase 1, 2026-12-13; сборка подготовлена,
-аппаратный прогон ещё не выполнен) дополнительно читает только для чтения:
+Формат 2 (`GRTOPOFMT 2`, SM48 Phase 1, 2026-12-13; аппаратный прогон
+`usb-log-sm48-census-r1.txt`, PASS, PRE=POST) дополнительно читает только для
+чтения:
 
 | Адрес | Назначение (сырые значения; GA104-семантика — предмет корреляции) |
 |---|---|
@@ -96,6 +101,34 @@ Stage 1 read-only проверил публичное дерево `open-gpu-ker
 `OPT_GPC_DIS` и `CTRL_OPT_GPC` в таблице выше — проектные, а не публично
 подтверждённые. Их нельзя использовать как доказательство права записи.
 Подробности и точные ссылки: [`STAGE1-FUSE-SEMANTICS.md`](STAGE1-FUSE-SEMANTICS.md).
+
+### Fuse-домены, закрывающие «полную» разблокировку (живые значения 2026-12-31)
+
+| Адрес | Имя | Живое значение | Смысл |
+|---|---|---|---|
+| `0x00820040` | EN_SW_OVERRIDE | `1` | сток consumer GA10x |
+| `0x00820084` | DISABLE_SW_OVR_STAT (DSOV) | `1` | блокирует запись OPT-теней |
+| `0x00821058` | SECURE_FUSE_RESENSE_DISABLE | `1` | стена re-sense Row 0/1 на GA10x |
+| `0x00820070` | CRC_STATUS | `0x4555` | сток |
+| `0x008203F0` | OPT_FEATURE_FUSES_OVERRIDE_DISABLE | `0` | FEAT-домен (SS/Quadro) открыт |
+| `0x00820350` | OPT_GPC_DISABLE | `0x3` | GPC0/GPC1 fused off |
+| `0x00820760+4g` | OPT_TPC_DISABLE GPC0..5 | `F F 1 0 0 0` | 9 TPC off → 30 SM |
+| `0x00820C38+4g` | STATUS_TPC GPC0..5 | `3F 3F 31 30 30 30` | 15/24 TPC active |
+| `0x00820378` | OPT_NVDEC_DISABLE | `1` | NVDEC fused off |
+| `0x00820414` | OPT_NVENC_DISABLE | `1` | NVENC fused off |
+| `0x00820370` | OPT_NVJPG_DISABLE | `0` | HW NVJPG на GA104 архитектурно отсутствует |
+| `0x00820168` | OPT_SM_TTU_EN (nvgpu GA10x `fuse_opt_sm_ttu_en_r()`) | `0` | запись `←1` отброшена; hardware RT/TTU не включён |
+| `0x00820250` | GEN3_SPEED_DISABLE | `1` | Gen3 OTP disable |
+| `0x00820520` | PCIE_MAGIC_D | `0x16E80000` | bit25 = Gen4 restriction |
+| `0x0082057C` | OPT_PCIE_BOOT_GEN23_DISABLE | `1` | Gen2 fuse wall |
+| `0x00820580` | OPT_PCIE_BOOT_GEN3_DISABLE | `1` | Gen3 OTP disable |
+| `0x00821200` | L2 candidate FBP0 | `0xC3` | 2/4 слайсов на LTC |
+| `0x00822080` | L2 SW mask FBP0 | `0x0` | software-маской не меняется |
+| `0x00822900` | L2 effective mask FBP0 | `0xC3` | эффективно 2 МБ L2 |
+
+Подробный разбор и источники:
+[`FULL-UNLOCK-RESEARCH-2026-12-31.md`](FULL-UNLOCK-RESEARCH-2026-12-31.md),
+сырые выводы — [`../out/research-2026-12-31/`](../out/research-2026-12-31/README.md).
 
 ## PCIe
 

@@ -1,0 +1,13 @@
+H2D rep0: 3.32 GB/s
+H2D rep1: 3.32 GB/s
+H2D rep2: 3.33 GB/s
+H2D rep3: 3.32 GB/s
+H2D rep4: 3.32 GB/s
+H2D BEST: 3.33 GB/s
+D2H rep0: 3.34 GB/s
+D2H rep1: 3.34 GB/s
+D2H rep2: 3.34 GB/s
+D2H rep3: 3.34 GB/s
+D2H rep4: 3.34 GB/s
+D2H BEST: 3.34 GB/s
+BENCH DONE

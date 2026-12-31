@@ -1,0 +1,47 @@
+[drv] WinRing0_1_2_0: Иђп_бЂг¶°л: WinRing0_1_2_0 
+        Т®ѓ                : 1  KERNEL_DRIVER  
+        СЃбвЃп≠®•          : 4  RUNNING 
+                                (STOPPABLE, NOT_PAUSABLE, IGNORES_SHUTDOWN)
+        КЃ§_ҐлеЃ§†_Win32   : 0  (0x0)
+        КЃ§_ҐлеЃ§†_бЂг¶°л  : 0  (0x0)
+        КЃ≠ваЃЂм≠†п_вЃз™†  : 0x0
+        О¶®§†≠®•           : 0x0
+        ID_ѓаЃж•бб†        : 0
+        ФЂ†£®              :
+==================================================================
+GPU   BDF=00000100
+==================================================================
+id      : vendor=10DE device=248A
+0x04    : raw=00100006  Command=0006  Status=0010
+          Status[4] Capabilities List = ≈—“№
+0x34    : raw=00000060  CapPtr=0x60   <- правильный адрес CapPtr
+
+          ¬Ќ»ћјЌ»≈: наш find_pcie_cap() в src/unlock_v2.c читает
+          CapPtr из байта 0x07 (старший байт dword@0x04), а не из
+          0x34. Ѕайт 0x07 Ч старший байт Status, он всегда 0,
+          поэтому обход цепочки не мог начатьс€ никогда.
+
+--- цепочка capabilities ---
+  шаг 0 : ptr=0x60  ID=0x01 PM               Next=0x68
+  шаг 1 : ptr=0x68  ID=0x05 MSI              Next=0x78
+  шаг 2 : ptr=0x78  ID=0x10 PCIe             Next=0xB4   <== PCI Express
+  шаг 3 : ptr=0xB4  ID=0x09 Vendor           Next=0x00
+
+--- link-регистры, база capability = 0x78 ---
++0x0C LNKCAP   = 0x00453D01
+       Max Link Speed [3:0] = 1 (2.5GT/s (Gen1))  <-- ∆®—“ јя ѕ–ќ¬ќƒ ј
+       Max Link Width  [9:4] = 16
++0x10 LNKCTL   = 0x11010140   (Retrain Link bit5 = 0)
++0x12 LNKSTA   = 0x00001101
+       Current Link Speed [3:0] = 1 (2.5GT/s (Gen1))
+       Negotiated Width  [9:4]  = 16
++0x2C LNKCAP2  = 0x00000002   (read-only)
++0x30 LNKCTL2  = 0x00000001   Target Link Speed [3:0] = 1
++0x32 LNKSTA2  = 0x00000000   (Gen3: Current De-emphasis [6:4], EQ Phase [3:0])
+
+¬≈–ƒ» “: кремний рекламирует максимум 2.5GT/s (Gen1).
+         —о стороны устройства Gen2 невозможен: LNKCAP[3:0] Ч
+         поле HwInit, в софте не мен€етс€.
+
+UPSTREAM: мост с Secondary Bus == 01 не найден
+[drv] служба удалена: [SC] DeleteService: гбѓ•е

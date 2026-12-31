@@ -92,6 +92,17 @@ RBPROBE-журнала и отдельного review write/rollback-пути.
 по умолчанию выключен (`0`) и не меняет release-бинарник; при включении
 добавляет маркер `QDRV` в журнал (`docs/LOGGING.md`).
 
+Комбинированная исследовательская цель (не релиз):
+
+```bash
+FULL_PROBE=1 BLOBS=/path/to/blobs bash build.sh
+```
+
+Она собирает `unlock_fullprobe.efi` с `MEDIA_PROBE=1` + `FX_QUADRO_OVR=1` +
+`REBAR_PROBE=1` + read-only GR census; release-бинарник при этом не меняется.
+Назначение и результаты измерения — в
+[`docs/FULL-UNLOCK-RESEARCH-2026-12-31.md`](docs/FULL-UNLOCK-RESEARCH-2026-12-31.md).
+
 ### PE-секции
 
 Финальный `objcopy` обязан явно сохранять:

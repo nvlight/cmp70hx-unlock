@@ -20,9 +20,47 @@
 
 `$REF_MD5` и `$REF_SIZE` в `out\install-esp.ps1` — эталон в скриптах
 (`3C076AF7…` / 680960), он не изменён до отдельного решения владельца.
-Аппаратно доказанные ESP-бинарники `3E1E2FB3…` (релиз 1.0.1) и
+Аппаратно доказанные ESP-бинарники `3E1E2FB3…` (релизы 1.0.1/1.0.2) и
 `38E954E1…` (705536 байт, PASS `esp-log-bootnext-r4.txt`) приведены ниже;
 установка обеих сборок требует `-AllowNewBuild`.
+
+## Релиз 1.0.2 (тег `v1.0.2`, опубликован 2026-12-31)
+
+Релизный бинарник `cmp70hx-unlock-1.0.2.efi` =
+`3E1E2FB3D72777428CE8B9E1C23309AA` (707584 байт, SHA-256
+`825CE9B4BF24E091E65FCC6D06399B341B6F30C0C29CFB33077275D763D8C0E1`) —
+**byte-identical релизному бинарнику 1.0.1** (`-DFX_QUADRO_OVR=1`, Quadro
+override). Новых изменений EFI-кода в 1.0.2 нет; релиз фиксирует накопленные
+результаты исследований и исправления инструментов:
+
+- [`../docs/FULL-UNLOCK-RESEARCH-2026-12-31.md`](../docs/FULL-UNLOCK-RESEARCH-2026-12-31.md)
+  — полная матрица направлений разблокировки и живые измерения;
+- [`../docs/NEW-PROJECTS-GLOBAL-SEARCH-2026-12-31.md`](../docs/NEW-PROJECTS-GLOBAL-SEARCH-2026-12-31.md)
+  — глобальный поиск новых проектов/механизмов;
+- [`../docs/UPSTREAM-REVIEW-2026-12-31.md`](../docs/UPSTREAM-REVIEW-2026-12-31.md)
+  — обзор 36 коммитов `physicsdolphin/nv-uefi-unlocker` за 24 часа;
+- [`../docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md`](../docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md)
+  — registry VBIOS override: +100/+200/+300/+350 PASS, **+350 max stable**
+  (1890 МГц, Cyberpunk 59,830 fps медиана, +16,87 %), **+400 FAIL**
+  (падения во время бенчмарка);
+- `out/install-esp.ps1` — исправлен promote-режим (`bcdedit /set {fwbootmgr}
+  displayorder` вместо несуществующей команды `/setbootentryorder`);
+- `out/verify-log.ps1` / `out/read-log.ps1` — поддержка блока `MEDIAPROBE`
+  (и учёт его выстрелов в `WPR2 ESTABLISHED`); `src/tools/bar0-read.py` —
+  исправлен адрес `GFX_SPEED_SELECT` (`0x00823830`) и добавлены fuse/L2/media
+  поля; `src/build.sh` — опциональные цели `MEDIA_PROBE=1` и `FULL_PROBE=1`;
+- Результаты: `MEDIA_PROBE` для NVENC/NVDEC — `UNCHANGED`; `RBPROBE` —
+  `REJECT no_bar1_rebar_capability`; `OPT_SM_TTU_EN (0x820168)=0`, DXR 1.0
+  только (см. документы).
+
+Аппаратная приёмка (тот же MD5 `3E1E2FB3…`):
+- `esp-log-release101-vbios-stock.txt` — `verify-log.ps1` код 0, 4828 мс;
+- `esp-log-release101-fgpc100.txt` — код 0, 4834 мс;
+- `esp-log-release101-fgpc200.txt` — код 0, 4823 мс;
+- `esp-log-release101-fgpc300.txt` — код 0, 4833 мс;
+- `esp-log-release101-fgpc350.txt` — код 0, 4826 мс;
+- `esp-log-fullprobe-r0.txt` (отдельный исследовательский образ
+  `unlock_fullprobe.efi`, не входит в релиз) — код 0, 7936 мс.
 
 ## Релиз 1.0.1 (тег `v1.0.1`, опубликован 2026-12-30)
 
@@ -42,6 +80,14 @@ GCC 12.5.0, `-DFX_QUADRO_OVR=1`. Аппаратно доказан:
 «CMP 70HX Unlock» в BCD. Запуск — автоматически, если запись первая в
 BootOrder, либо вручную из Boot Menu прошивки (F8 на целевой плате,
 F12 на AMI). Альтернативные носители и загрузочные образы не используются.
+
+Проверка воспроизводимости 2026-12-31: пересборка текущего HEAD (GCC 12.5.0,
+`-DFX_QUADRO_OVR=1`) даёт `FA8FA345EDD2C9EF1D8749D840A917CF` (706560 байт),
+а не `3E1E2FB3…` (707584); дизассемблированный QDRV-блок эквивалентен
+(PLM/диз-проверки, запись `0x03900888`, readback `0x823814 & 0x33f == 0x300`,
+rollback), но бинарник 1.0.1 из этого checkout побайтно не воспроизводится.
+Release-цель без Quadro воспроизводится байт-в-байт: `38E954E1…` (705536).
+Подробнее — [`../docs/FULL-UNLOCK-RESEARCH-2026-12-31.md`](../docs/FULL-UNLOCK-RESEARCH-2026-12-31.md).
 
 Критерии приёмки перед публикацией (для 1.0.1 выполнены):
 
@@ -383,6 +429,46 @@ OpenGL A/B на CMP 70HX выполнен и дал ×18–53 на затрон�
 сырые JSON в `out/quadro-bench/`. Влияние на D3D12/compute не измерялось.
 Откат на доказанный release `38E954E1…` — повторная установка через
 `out\install-esp.ps1 -AllowNewBuild` с соответствующим EFI.
+
+## ESP PASS: комбинированный исследовательский образ FULL_PROBE — 2026-12-31
+
+| EFI | Среда | UEFI-лог | Итог |
+|---|---|---|---|
+| `74039352B4EFF4CC906639E14F0BB256`, 718848 (GCC 12.5.0, source HEAD `a62eb6c` + незакоммиченный MEDIA_PROBE, цель `FULL_PROBE=1`: `-DRELEASE_BUILD -DMULTI_CARD -DPCIE_GEN2_REJOIN -DFULL_NOGEN2 -DGEN2_LINK_TRY -DRENDER_MASKS -DCHIP_SIZE_SCAN=1 -DFX_DIAG_GR_TOPOLOGY=1 -DMEDIA_PROBE=1 -DFX_QUADRO_OVR=1 -DREBAR_PROBE=1`) | ESP, `-BootNextOnly -AllowNewBuild`; загрузка 2026-12-31 10:09 | `esp-log-fullprobe-r0.txt` (`ESPLOG mode=esp-file`, readback OK) | PASS: `verify-log.ps1` код 0, одиночный прогон 7936 мс, `G2RMS 2 of 2`, `GFX_SPEED_SELECT=0x4 SET`, `QDRV SET old=0x01100080 -> 0x03900888 READOUT_0 0x00000033 -> 0x00000300`, `MEDIAPROBE V67WR NVENC ... res=UNCHANGED`, `MEDIAPROBE V67WR NVDEC ... res=UNCHANGED`, `RBPROBE VERDICT REJECT no_bar1_rebar_capability`, `GRTOPO PRE==POST`, финальный `END` |
+
+SHA-256 `esp-log-fullprobe-r0.txt`:
+`296bb834a9a166ccabc9c1e71e5213388e8a0fc0ca90dce346f6d09b88397b48`
+(160967 байт; тело между баннерами 102991 байт).
+`out/verify-log.ps1` дополнен учётом `MEDIAPROBE`-выстрелов в
+`WPR2 ESTABLISHED` (на этом прогоне 3 базовых + 2 MEDIAPROBE = 5), после чего
+приёмка — код 0. В Windows после загрузки: `ssdiag` читает
+`0x823808=0x03900888`, `0x823814=0x00000300`, `SS0=0x88888888`,
+`SS1=0x00000008`, `GFX_SPEED_SELECT=0x4`; media-фьюзы без изменений
+(`ssdiag-after-fullprobe.txt` в `out/research-2026-12-31/`).
+`out/read-log.ps1` включает `MEDIAPROBE` в сводку; `out/verify-log.ps1`
+проверяет блок `MEDIAPROBE` и при отсутствии печатает `Note`.
+
+## Финальное состояние ESP после исследования — 2026-12-31
+
+На ESP установлен релиз 1.0.1 `3E1E2FB3D72777428CE8B9E1C23309AA`
+(707584 байт, Quadro override) в promote-режиме через
+`out\install-esp.ps1 -AllowNewBuild -EfiPath ...\cmp70hx-unlock-1.0.1.efi`,
+код 0. В `out\install-esp.ps1` исправлен несуществующий вызов
+`bcdedit /setbootentryorder` (promote и `-Remove`): добавлена
+`Get-FwDisplayOrder` и используется
+`bcdedit /set {fwbootmgr} displayorder ...` с сохранением существующих записей.
+Итоговый `displayorder`:
+`{723d4242-aff6-11ee-b20b-e2213d0fdf42}` (CMP 70HX Unlock),
+`{bootmgr}`, `{723d4241-aff6-11ee-b20b-e2213d0fdf42}` (50HX Unlock).
+Свежие журналы загрузок после этой переустановки сняты и прошли
+`verify-log.ps1` (код 0): `esp-log-release101-vbios-stock.txt` (4828 мс),
+`esp-log-release101-fgpc100.txt` (4834 мс),
+`esp-log-release101-fgpc200.txt` (4823 мс),
+`esp-log-release101-fgpc300.txt` (4833 мс),
+`esp-log-release101-fgpc350.txt` (4826 мс). Для того же MD5
+`3E1E2FB3…` PASS-лог `esp-log-esp-quadro-r0.txt` также в силе. На этом
+же бинарнике проверен registry VBIOS override (+350 МГц PASS, +400 FAIL,
+см. [`../docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md`](../docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md)).
 
 ## Правило регистрации
 

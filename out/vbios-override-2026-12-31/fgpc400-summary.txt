@@ -1,0 +1,15 @@
+Stage 3C (factory_gpc_offset_mhz=+400 payload) result after reboot 2026-12-31 14:29:56:
+- vbios-loader verify --gpu 0: override-active (verified byte by byte)
+  running VBIOS 473088 bytes sha256 094784d0080cb27b5cac293c6ef4a37e0d2063aaccce53b233e6279daddcb35f
+- vbios-loader status: override vbios 473088 bytes sha256 094784d0..., EnableGpuFirmware not set
+- ssdiag: 0x823808=0x03900888, 0x823814=0x00000300, SS0=0x88888888, SS1=0x00000008, GFX_SPEED_SELECT=0x4; 0x8c1c0=0x00120000
+- nvidia-smi Max Clocks Graphics/SM = 1935 MHz
+- bench_fp: FP32=13.563 TFLOPS, FP64=0.232, ratio 1:58.4, D2D 252.3 GB/s
+- 3 Cyberpunk attempts via run_cyberpunk_fast.ps1 (1920x1080 High RT off DLSS off):
+  RUN 1: start 14:31:53, REDEngineErrorReporter killed (pid 6836), exit -2147483645 (0x80000003), elapsed 76.7 s, dir benchmark_2026-12-31_14-32-08 EMPTY (no summary.json/frames.csv)
+  RUN 2: start 14:33:13, REDEngineErrorReporter killed (pid 14584), exit -2147483645, elapsed 25.8 s, dir benchmark_2026-12-31_14-33-26 EMPTY
+  RUN 3: start 14:33:41, REDEngineErrorReporter killed (pid 14264), exit -2147483645, elapsed 32.8 s, dir benchmark_2026-12-31_14-33-55 EMPTY
+- Telemetry (244 samples): sm_max=1935 MHz, sm_median=1935 MHz, power_max=142.35 W, temp_max=56 C, throttle only 0x1 idle.
+- Crash-reporter auto-close worked 3/3 (REDEngineErrorReporter detected and killed; remaining=0 after each run; no leftover crash processes).
+- CONCLUSION: +400 is UNSTABLE - the game crashes during the benchmark (empty benchmark dirs, no results). Per plan FAIL rule, +400 is rejected. Maximum stable setting remains +300 (1845 MHz, 58.965 fps median).
+- Registry rolled back to payload-fgpc300.bin (sha256 a75b78c7...) at 14:35; reboot required to restore +300.

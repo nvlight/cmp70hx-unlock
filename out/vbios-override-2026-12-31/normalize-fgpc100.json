@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "operation": "normalize",
+  "result": {
+    "manifest": "payload-fgpc100.bin.json",
+    "output": "payload-fgpc100.bin",
+    "schema_version": 1,
+    "sha256": "05baa16f980883568aae1c2e3e51e06df0ecccccfaed5fe1e02e9d79423d91d0"
+  },
+  "schema_version": 1
+}
