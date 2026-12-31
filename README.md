@@ -68,10 +68,15 @@ render-пути. Используйте совместимую версию
 
 ## nvidia-pstated: ручной запуск для лёгких нагрузок
 
-В `tools/nvidia-pstated.exe` лежит губернатор P-state из пакета
-разблокировки CMP 50HX (тот же бинарь, что встроен в `50HXInstaller.exe`;
-SHA-256 `fc6ef96ebf84046dcff5771543e04ce72779e1ffc56bd027340bc786f1a1675d`).
-Он работает через приватный NVAPI `SetForcePstate` (`0x025BFB10`): на
+В `tools/nvidia-pstated.exe` лежит губернатор P-state
+[sasha0552/nvidia-pstated](https://github.com/sasha0552/nvidia-pstated)
+версии **v1.0.9** (2025-08-30; тот же бинарь встроен в установщик
+разблокировки CMP 50HX). SHA-256
+`fc6ef96ebf84046dcff5771543e04ce72779e1ffc56bd027340bc786f1a1675d`
+побайтно совпадает с ассетом релиза `v1.0.9` upstream. Лицензия —
+**GPL-3.0** (текст: `tools/LICENSE-nvidia-pstated.txt`, исходники — по
+ссылке выше); это отдельная программа, не часть EFI-загрузчика. Он
+работает через приватный NVAPI `SetForcePstate` (`0x025BFB10`): на
 простое форсит низкий P-state, под нагрузкой отпускает в AUTO.
 Автозагрузка намеренно **не** делается (см. предупреждение ниже).
 
