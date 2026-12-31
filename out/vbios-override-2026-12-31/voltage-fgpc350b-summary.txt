@@ -1,0 +1,31 @@
+Voltage measurement follow-up at factory_gpc_offset_mhz=+350, 2026-12-31:
+two additional Cyberpunk runs (owner request) with the same NVAPI voltage
+sampler as voltage-fgpc350-summary.txt. Wrapper: voltage-cyberpunk-twice.ps1
+(run_cyberpunk_fast.ps1 -Count 2 -Tag voltage-fgpc350b + concurrent sampler).
+
+Runs (1920x1080 High, RT off, DLSS off):
+- benchmark_2026-12-31_15-45-50: exit 0, averageFps=58.511 minFps=46.187 frames=3758
+- benchmark_2026-12-31_15-47-38: exit 0xC0000409 AFTER summary written (known
+  post-benchmark reporter pattern, not a mid-run fail), averageFps=58.780
+  minFps=47.510 frames=3775
+- Combined with the earlier single run (55.488): 3-run median = 58.511 fps.
+  Earlier today fgpc350 3-run median was 59.830; today's later 3 runs are
+  ~2% below that. Clocks were sustained in all runs (see below), so the
+  difference is not GPU clock related.
+
+Voltage (sampler voltage-fgpc350b-sampler.csv, 657 samples, 578 at SM=1890 MHz,
+window 15:45:46.153 -> 15:49:09.440):
+- At 1890 MHz: 862.5 mV x405, 875.0 mV x124, 868.75 mV x45, 662.5 mV x4
+  (ramp-transition sampling skew). Sustained range 862.5-875.0 mV, median 862.5 mV.
+- Power max 140.01 W (load median 135.22 W), temp max 57 C,
+  throttle 0x1 (idle) in all 578 load samples. Idle 420 MHz: 662.5 mV.
+- Consistent with the first run (862.5-875.0 mV, median 868.75) and the
+  bench_fp validation (868.75 mV constant at 1890 MHz).
+
+Conclusion unchanged: actual top-bin voltage at 1890 MHz is ~862.5-875 mV,
+50-62.5 mV below the stock NVVDD REL ceiling of 925 mV; the ceiling is not
+binding at +350.
+
+Artifacts: voltage-fgpc350b-sampler.csv, voltage-fgpc350b-telemetry.csv,
+voltage-fgpc350b-runs/benchmark_2026-12-31_15-45-50/, ..._15-47-38/,
+voltage-cyberpunk-twice.ps1. Originals in C:\Temp\70hx-vbios.

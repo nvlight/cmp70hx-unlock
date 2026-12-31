@@ -1,0 +1,43 @@
+Voltage measurement at factory_gpc_offset_mhz=+350, 2026-12-31 (single Cyberpunk run per owner request).
+
+Method:
+- Current boot verified +350 override-active before run: vbios-loader verify sha256 7fd6af70...
+  nvidia-smi Max SM = 1890 MHz, power limit 220 W, driver 616.92.
+- Voltage channel: undocumented NvAPI call 0x465F9BCF (same as LACT get_voltage):
+  76-byte struct, current core voltage in uV at offset 0x28. Windows nvidia-smi
+  616.92 exposes no voltage field ("voltage.gpu is not a valid field"; -q -d VOLTAGE empty),
+  nvml.dll has no nvmlDeviceGetVoltage. GPU-Z 2.71 -log CLI produced no file (tested, abandoned).
+  Reader: read_voltage.py; sampler: sample_telemetry_voltage.py (NVAPI voltage + nvidia-smi
+  clocks/power/temp/util/throttle every 250 ms, single CSV).
+- Validation before the game run: sampler + 5x bench_fp.exe (C:\Temp\70hx-work):
+  idle 420 MHz = 668.75 mV; sustained 1890 MHz FP32 = 868.75 mV in 96/96 samples.
+  Raw: voltage-validate-benchfp.csv; script: validate-voltage.ps1.
+- Game: exactly ONE run via voltage-cyberpunk-once.ps1 (run_cyberpunk_fast.ps1 -Count 1
+  -Tag voltage-fgpc350 + concurrent python sampler). Exit 0, elapsed 111.8 s,
+  benchmark_2026-12-31_15-42-15 (copied to voltage-fgpc350-run/), REDEngineErrorReporter killed.
+
+Results (sampler, 351 samples; load window 15:42:02.682 -> 15:43:52.520):
+- 319/351 samples at SM = 1890 MHz (all load samples exactly 1890; no clock drops).
+- Voltage at 1890 MHz: 862.5 mV x141, 875.0 mV x97, 868.75 mV x77 (median 868.75 mV),
+  plus 4 samples of 662.5 mV at ramp transitions (sampling skew between the two API calls).
+  Effective range under sustained game clocks: 862.5-875.0 mV.
+- Power: max 138.27 W, load median 130.21 W. Temp max 56 C. Throttle 0x1 (idle) in all load samples.
+- Idle 420 MHz: 662.5 mV median in-game sampler (668.75 mV in bench_fp validation).
+- This run's fps: averageFps=55.488 minFps=41.153 frames=3565 (single run). This is below the
+  fgpc350 3-run median 59.830 from earlier today despite identical 1890 MHz sustained clocks,
+  power and temps; cause not established (single-run/CPU-side variance possible). The fps value
+  is NOT used as a performance claim; the voltage samples remain valid because clocks were
+  sustained at 1890 MHz throughout the load window.
+
+Interpretation (inference, for owner decision):
+- Actual top-bin voltage at 1890 MHz is ~862.5-875 mV, i.e. 50-62.5 mV BELOW the stock
+  NVVDD REL ceiling of 925 mV (nvvdd_rel_fixed_mv). The REL ceiling is therefore not the
+  binding constraint at +350, and raising REL alone would presumably not change the
+  voltage requested by the current top bin. A hypothetical +400 stability fix via voltage
+  would more likely require shifting the VF curve itself (experimental nvbios territory,
+  not tested on Ampere), not merely raising the REL ceiling.
+
+Artifacts: voltage-fgpc350-sampler.csv, voltage-fgpc350-telemetry.csv (runner job),
+voltage-fgpc350-run/{summary.json,frames.csv}, voltage-validate-benchfp.csv,
+sample_telemetry_voltage.py, read_voltage.py, validate-voltage.ps1, voltage-cyberpunk-once.ps1.
+Originals also in C:\Temp\70hx-vbios on the target machine.

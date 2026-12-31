@@ -143,6 +143,29 @@
   - **вывод: +350 PASS, максимум стабильного теперь +350 (1890 МГц,
     59.830 fps медиана, +16,87 % к baseline). +400 FAIL.** Подробности:
     [`../out/vbios-override-2026-12-31/fgpc350-summary.txt`](../out/vbios-override-2026-12-31/fgpc350-summary.txt).
+- **Замер фактического напряжения на +350 (2026-12-31, по запросу владельца,
+  после PASS выше):** `nvidia-smi` 616.92 вольтаж не отдаёт (`voltage.gpu` —
+  невалидное поле, `-q -d VOLTAGE` пуст), в `nvml.dll` нет
+  `nvmlDeviceGetVoltage`, GPU-Z 2.71 с `-log` файл лога не создал. Рабочий
+  канал — недокументированный NVAPI-вызов `0x465F9BCF` (как `get_voltage`
+  в LACT): структура 76 байт, текущее напряжение ядра в мкВ по смещению
+  `0x28`; ридер [`read_voltage.py`](../out/vbios-override-2026-12-31/read_voltage.py),
+  семплер (NVAPI + `nvidia-smi`, 250 мс) —
+  [`sample_telemetry_voltage.py`](../out/vbios-override-2026-12-31/sample_telemetry_voltage.py).
+  Валидация на `bench_fp`: idle 420 МГц — 668.75 мВ, устойчивые 1890 МГц —
+  868.75 мВ в 96/96 сэмплах. Затем 3 прогона Cyberpunk с семплером
+  (1 + 2, [`voltage-cyberpunk-once.ps1`](../out/vbios-override-2026-12-31/voltage-cyberpunk-once.ps1),
+  [`voltage-cyberpunk-twice.ps1`](../out/vbios-override-2026-12-31/voltage-cyberpunk-twice.ps1)):
+  на 1890 МГц — **862.5–875.0 мВ** (медианы серий 868.75 и 862.5),
+  power max 140.01 Вт, 57 °C, throttle только idle `0x1`; fps этих
+  повторных прогонов 55.488 / 58.511 / 58.780 (медиана 58.511 — ниже
+  этапной 59.830 при идентичных часах/мощности, как perf-заявление не
+  используется). Вывод (предположение): фактический вольтаж верхнего бина
+  на 50–62.5 мВ ниже потолка NVVDD REL 925 мВ, поэтому потолок REL на +350
+  не связывает, а поднятие только REL вольтаж бина не изменит; для
+  гипотетической стабилизации +400 нужен сдвиг VF-кривой. Подробности:
+  [`../out/vbios-override-2026-12-31/voltage-fgpc350-summary.txt`](../out/vbios-override-2026-12-31/voltage-fgpc350-summary.txt),
+  [`../out/vbios-override-2026-12-31/voltage-fgpc350b-summary.txt`](../out/vbios-override-2026-12-31/voltage-fgpc350b-summary.txt).
 
 ## 1. Цель и границы
 

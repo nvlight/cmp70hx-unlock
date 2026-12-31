@@ -32,6 +32,13 @@ payload-бинарники лежат **вне git** в `C:\Temp\70hx-vbios` (AG
   Подробности: `fgpc100-summary.txt`.
 - 2026-12-31 13:32: этап 3A — `payload-fgpc200.bin` (`factory_gpc_offset_mhz=200`,
   sha256 `a95788e1…`) записан в драйверный ключ 0002. **Ожидает перезагрузки.**
+- 2026-12-31 (вечер): замер фактического напряжения на +350 NVAPI-вызовом
+  `0x465F9BCF` (`read_voltage.py` / `sample_telemetry_voltage.py`; `nvidia-smi`
+  вольтаж не отдаёт, GPU-Z `-log` не пишет): idle 668.75 мВ; на 1890 МГц под
+  нагрузкой — **862.5–875.0 мВ** (валидация на `bench_fp` + 3 прогона
+  Cyberpunk с семплером; power max 140.01 Вт, 57 °C, throttle только idle).
+  Потолок REL 925 мВ не связывает. Подробности:
+  `voltage-fgpc350-summary.txt`, `voltage-fgpc350b-summary.txt`.
 
 ## Инструменты
 
@@ -87,6 +94,11 @@ payload-бинарники лежат **вне git** в `C:\Temp\70hx-vbios` (AG
 | `load-fgpc350-dryrun.txt`, `load-fgpc350-real.txt`, `status-after-fgpc350-load.txt` | Промежуточный этап: запись `payload-fgpc350.bin` (`factory_gpc_offset_mhz=350`, sha256 `7fd6af70…`) в реестр |
 | `verify-after-fgpc350-reboot.txt`, `status-after-fgpc350-reboot.txt`, `ssdiag-after-fgpc350-reboot.txt`, `nvidia-smi-after-fgpc350-reboot.txt`, `verify-release101-fgpc350.utf8.txt` | После перезагрузки 15:02:11: `override-active`, Max Clocks **1890 МГц**, свежий EFI-лог PASS (4826 мс) |
 | `fgpc350-bench-fp.txt`, `fgpc350-runs/`, `fgpc350-telemetry.csv`, `fgpc350-run.log`, `fgpc350-summary.txt` | **+350 PASS**: FP32 13.256 TFLOPS, 3 прогона Cyberpunk медиана **59.830 fps** (+16,87 % к baseline), 1890 МГц, 140.88 Вт, 57 °C; `REDEngineErrorReporter` убит 3/3 автоматически |
+| `read_voltage.py` / `sample_telemetry_voltage.py` | NVAPI `0x465F9BCF`: чтение текущего напряжения ядра (мкВ, смещение `0x28` в 76-байтной структуре) и семплер NVAPI+`nvidia-smi` в CSV |
+| `validate-voltage.ps1` + `voltage-validate-benchfp.csv` | Валидация канала напряжения: 5× `bench_fp` под семплером (idle 668.75 мВ; 1890 МГц — 868.75 мВ, 96/96) |
+| `voltage-fgpc350-summary.txt`, `voltage-fgpc350-sampler.csv`, `voltage-fgpc350-telemetry.csv`, `voltage-fgpc350-run/` | Первый замер напряжения в Cyberpunk (1 прогон, exit 0): 862.5–875.0 мВ на 1890 МГц |
+| `voltage-cyberpunk-twice.ps1`, `voltage-fgpc350b-summary.txt`, `voltage-fgpc350b-sampler.csv`, `voltage-fgpc350b-telemetry.csv`, `voltage-fgpc350b-runs/` | Ещё 2 прогона с тем же семплером (58.511 / 58.780 fps): напряжение то же, power max 140.01 Вт, 57 °C |
+| `voltage-cyberpunk-once.ps1` | Обёртка первого замера (семплер + `run_cyberpunk_fast.ps1 -Count 1`) |
 | `SHA256SUMS.txt` | Контрольные суммы файлов этого каталога |
 
 ## Ключевые значения стокового VBIOS (`94.04.5D.00.07`)

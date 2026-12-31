@@ -14,7 +14,7 @@
 | Quadro-фичи | `0x823808=0x03900888`, `FEAT_READOUT_0=0x300` (live 2026-12-31; в релизе 1.0.1/1.0.2) | ssdiag readback, OpenGL A/B (`QUADRO-BENCH.md`) |
 | FP64 | 0,185 TFLOPS (кремниевый тракт 1:64) | `out/research-2026-12-31/bench-fp-output.txt` |
 | Частота | 1545 МГц сток; **1890 МГц** с registry VBIOS override (`factory_gpc_offset_mhz=350`), без троттлинга | NVML/HWiNFO, `bench_fp` |
-| VBIOS override | +350 МГц: Cyberpunk 2077 **59,830 fps** медиана (+16,87 %), 140,88 Вт / 57 °C; **не fuse-unlock**; +400 МГц — FAIL | `vbios-loader verify`, `out/vbios-override-2026-12-31/` |
+| VBIOS override | +350 МГц: Cyberpunk 2077 **59,830 fps** медиана (+16,87 %), 140,88 Вт / 57 °C; напряжение на 1890 МГц измерено **862,5–875,0 мВ** (ниже потолка REL 925 мВ); **не fuse-unlock**; +400 МГц — FAIL | `vbios-loader verify`, `out/vbios-override-2026-12-31/` |
 | Память | 8 ГБ, 256 бит, около 608 ГБ/с | CUDA properties и бенчмарки |
 | PCIe | Gen1 x16 (перепайка владельца 2026-12-30); Gen2 software закрыт | `nvidia-smi` / NVML `pcie.link.*` |
 | Запуск | около 4,9 с вместо 218,1 с | `TIME ... final` и внешний замер |
@@ -104,7 +104,12 @@
     (SM/L2/media/RT/Gen2 не меняются), а performance-рычаг. **+400 МГц —
     FAIL:** Max Clocks 1935 МГц, но все 3 попытки Cyberpunk упали во время
     бенчмарка (`0x80000003`, каталоги пустые без `summary.json`), поэтому
-    максимум стабильного — **+350 (1890 МГц)**. План и все
+    максимум стабильного — **+350 (1890 МГц)**. Фактическое напряжение на
+    1890 МГц измерено 2026-12-31 NVAPI-вызовом `0x465F9BCF` (`nvidia-smi`
+    вольтаж не отдаёт): **862.5–875.0 мВ** под нагрузкой Cyberpunk — на
+    50–62.5 мВ ниже потолка NVVDD REL 925 мВ, то есть потолок REL на +350
+    не связывает; повторные прогоны с семплером дали медиану 58.511 fps при
+    тех же часах/мощности. План и все
     артефакты: [`PLAN-VBIOS-OVERRIDE-2026-12-31.md`](PLAN-VBIOS-OVERRIDE-2026-12-31.md),
     [`../out/vbios-override-2026-12-31/`](../out/vbios-override-2026-12-31/README.md).
     Окно `CrashReporter.exe` после завершённого бенчмарка считается штатным
