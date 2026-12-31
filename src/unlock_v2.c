@@ -8889,6 +8889,31 @@ xg_win_scan(const char *tag)
 }
 #endif /* XP3G_WIN_SCAN */
 
+#if defined(XP3G_LINK_LATCH)
+/* ==== E-R (xgate15): PL_LINK_RATE латчи adoption-кика =====================
+ * Гипотеза из TU102 (xrip#78, 2026-12-09): кик 0x8872C=6 — одноразовое
+ * adoption-событие на цикл питания, и оно срабатывает только при
+ * сброшенных битах 20/16 PL_LINK_RATE (0x8C1C0); ретрейн/D3 бит20 гасит.
+ * В E-A…E-P биты 20/16 никогда не логировались: первый кик мог сжечь
+ * one-shot на запертом наборе. Прогон xgate15 (2026-12-30) гипотезу на
+ * GA104 НЕ подтвердил: b20=1 на всех точках, adoption при этом сработал,
+ * тренинг остался Gen1 (docs/GEN3-SM-RESEARCH-2026-12-30.md).
+ * Этот логгер только ЧИТАЕТ: PL + бит20/16,
+ * отражения LINK_CAP/LINK_CAP2 и MAX_RATE — на точках pre-xck/pre-kick/
+ * post-kick/post-retrain. Поведение последовательности не меняется. */
+static void
+xg_pl_log(const CHAR16 *tag)
+{
+    UINT32 pl  = mmio_read32(0x0008c1c0U);
+    UINT32 lc  = mmio_read32(0x00088084U);
+    UINT32 lc2 = mmio_read32(0x000880a4U);
+    UINT32 mr  = (mmio_read32(0x0008c040U) >> 18) & 3U;
+    ulogf(L"XPL %s PL=0x%08x b20=%d b16=%d LNKCAP=0x%08x LNKCAP2=0x%08x "
+          L"MAXRATE=%d\n", tag, pl, (INTN)((pl >> 20) & 1U),
+          (INTN)((pl >> 16) & 1U), lc, lc2, (INTN)mr);
+}
+#endif /* XP3G_LINK_LATCH */
+
 static void
 xg_link_probe(const CHAR16 *tag)
 {
@@ -8937,6 +8962,9 @@ xg_link_probe(const CHAR16 *tag)
     }
     ulogf(L"XCK precondition OK: gate open, policy %d of %d at target\n",
           polOk, XG_POL_N);
+#if defined(XP3G_LINK_LATCH)
+    xg_pl_log(L"pre-xck");
+#endif
 
     /* Мост ищём ОДИН раз: если его нет, ретрейн физически невозможен и
      * лезть в TLS GPU незачем. */
@@ -9211,6 +9239,9 @@ xg_link_probe(const CHAR16 *tag)
      * он встал: readback=0x00000006. То есть кик был исправен всегда, и
      * «кик не работает» было ещё одним следствием неверного пути доступа. */
     kick = mmio_read32(0x0008872cU);
+#if defined(XP3G_LINK_LATCH)
+    xg_pl_log(L"pre-kick");
+#endif
     ulogf(L"XCK step3 LTSSM_OVR(0x8872c) before=0x%08x\n", kick);
     mmio_write32(0x0008872cU, 6u);
 #if defined(XP3G_LINK_ORDER)
@@ -9225,6 +9256,9 @@ xg_link_probe(const CHAR16 *tag)
 
     /* Даём LTSSM время перечитать кик, прежде чем ретрейнить. */
     uefi_call_wrapper(BS->Stall, 1, 100000);
+#if defined(XP3G_LINK_LATCH)
+    xg_pl_log(L"post-kick");
+#endif
 
 #if defined(XP3G_LINK_STIMULUS)
     /* --- Шаг 3b (E-I): ТОЧКА B. Тот же опрос, что был точкой A, но ПОСЛЕ
@@ -9430,6 +9464,9 @@ xg_link_probe(const CHAR16 *tag)
     }
     ulogf(L"XCK step5 polled %d x 250ms, LNKSTA=0x%08x speed=%d width=%d\n",
           polls, st, (INTN)((st >> 16) & 0xF), (INTN)((st >> 4) & 0x3F));
+#if defined(XP3G_LINK_LATCH)
+    xg_pl_log(L"post-retrain1");
+#endif
 
 #if defined(XP3G_LINK_ORDER)
     /* --- Шаг 6 (E-H): ВТОРОЙ ретрейн, только если первый не дал Gen2.

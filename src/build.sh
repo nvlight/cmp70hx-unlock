@@ -1012,6 +1012,21 @@ build_one xgate14             -DRELEASE_BUILD -DMULTI_CARD -DPCIE_GEN2_REJOIN \
                               -DXP3G_WIN_SCAN -DXP3G_WIN_UNLOCK -DXP3G_MASK_FAM \
                               -DXP3G_WIN_RETRY -DXP3G_RETRY_SERIES
 
+# E-R (2026-12-30) - xgate14 + XP3G_LINK_LATCH: только чтение PL_LINK_RATE.
+# Гипотеза xrip#78 (TU102): adoption-кик одноразовый и требует сброшенных
+# латчей PL битов 20/16; в E-A..E-P они не логировались. xgate15 поведение
+# НЕ меняет - печатает XPL на точках pre-xck/pre-kick/post-kick/
+# post-retrain1. Приёмка: строки XPL в логе + обычный PASS unlock-цикла.
+build_one xgate15             -DRELEASE_BUILD -DMULTI_CARD -DPCIE_GEN2_REJOIN \
+                              -DFULL_NOGEN2 -DGEN2_LINK_TRY -DRENDER_MASKS \
+                              -DCHIP_SIZE_SCAN=1 -DXP3G_GATE_V67 -DXP3G_GATE_POLICY \
+                              -DXP3G_LINK_RETRAIN -DXP3G_XVE_BOOTER \
+                              -DXP3G_LINK_ORDER -DXP3G_LINK_STIMULUS \
+                              -DXP3G_LINK_DIAG -DXP3G_LINK_DISABLE -DXP3G_LINK_K \
+                              -DXP3G_WIN_SCAN -DXP3G_WIN_UNLOCK -DXP3G_MASK_FAM \
+                              -DXP3G_WIN_RETRY -DXP3G_RETRY_SERIES \
+                              -DXP3G_LINK_LATCH
+
 # E-D (2026-10-09) - разбор причины NO-PCIE-CAP. ТОЛЬКО ЧТЕНИЕ, линок не
 # трогаем: E-C вышел по страховке, потому что find_pcie_cap() вернул 0 на обоих
 # концах. Ни в одном прогоне проекта обход capability ничего не находил:

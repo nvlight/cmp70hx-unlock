@@ -58,7 +58,32 @@ WATCH = [
     (0x00088088, "LNKSTA mirror", "[31:16] = LNKSTA: [3:0] скорость, [9:4] ширина"),
     (0x0008872C, "LTSSM_OVR", "кик LTSSM, xrip пишет 6"),
     (0x0008C040, "LINK_CONFIG_0", "MAX_RATE[19:18]"),
-    (0x0008C1C0, "PL_LINK_RATE", "xrip: 0x00040000"),
+    (0x0008C1C0, "PL_LINK_RATE", "xrip: 0x00040000; биты 20/16 — латчи adoption-кика (xrip#78)"),
+    (0x000880A4, "LINK_CAP2", "вектор скоростей; bit3 = Gen3"),
+    (0x00088AB4, "XVE_B_PLM", "домен B; в E-серии выстрелом НЕ открывался"),
+    (0x00088FE8, "XVE_D0_PLM", "домен D0"),
+    (0x00088FEC, "XVE_D4_PLM", "домен D4"),
+    (0x00088FF0, "XVE_D8_PLM", "домен D8"),
+    (0x00088FF4, "XVE_Dc_PLM", "домен Dc"),
+    (0x00088FF8, "XVE_C_PLM", "домен C"),
+    (0x0008E100, "XP3G_STATUS0", "статус слота 0"),
+    (0x0008E10C, "XP3G_STATUS3", "статус слота 3; VAL3=self кандидат = это значение"),
+    (0x0008E11C, "XP3G_OVR3", "4 по GA100-рецепту"),
+    (0x0008E12C, "XP3G_VAL3", "0x00200000 (A100) — непроверенный вариант: = STATUS3"),
+    # Gen3 fuse-цензус (G1 из docs/GEN3-SM-RESEARCH-2026-12-30.md §1.1):
+    # те же read-only поля, что печатает ssdiag; значений проекта не меняет.
+    (0x00820040, "EN_SW_OVERRIDE", "1 = сток consumer GA10x"),
+    (0x00820084, "DISABLE_SW_OVR", "1 = сток; пара к EN_SW_OVERRIDE"),
+    (0x00820250, "GEN3_SPEED_DIS", "OPT-disable Gen3; сток 70HX = 1"),
+    (0x00820520, "PCIE_MAGIC_D", "bit25 = Gen4-restriction; сток 0x16E80000"),
+    (0x0082057C, "OPT_BOOT_GEN23", "Gen2 fuse wall, OTP-sense; сток = 1"),
+    (0x00820580, "OPT_BOOT_GEN3", "OTP-disable Gen3 на буте; сток = 1"),
+    (0x00821058, "RESENSE_DIS", "SECURE_FUSE_RESENSE_DISABLE; сток = 1 (стена)"),
+    (0x008203F0, "OPT_FEAT_OVR_DIS", "0 = feature-override домен жив (SS/Quadro)"),
+    (0x00823808, "QUADRO_OVR", "0x03900888 после QDRV; сток 0x01100380"),
+    (0x00823814, "FEAT_READOUT_0", "0x33 сток -> 0x300 после Quadro"),
+    (0x00823834, "READOUT_3", "RO-зеркало gfx_raster + MEMQUAL poison"),
+    (0x00823838, "MEMQUAL", "poison EN; своего PLM 0x823B18 в релизе нет"),
     (0x0008C2C0, "CYA_0", "bit2"),
     (0x0008841C, "PRIV_MISC_1", "Gen2_EN биты 11,13"),
     (0x00088610, "VSEC_HIERARCHY", "бит 12"),
@@ -81,8 +106,8 @@ def _sc(*args):
 
 
 def svc_exists(name):
-    r = _sc("query", name)
-    return "FAILED 1060" not in (r.stdout + r.stderr)
+    # Не по строке: русская Windows пишет «ошибка: 1060», не «FAILED 1060».
+    return _sc("query", name).returncode == 0
 
 
 def install_service(driver, name=SVC_TS):
@@ -112,6 +137,7 @@ class ThrottleStop:
 
     def __init__(self):
         self.k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        self.k32.CreateFileW.restype = ctypes.c_void_p
         self.h = self.k32.CreateFileW(DEV_TS, GENERIC_RW, 0, None,
                                      OPEN_EXISTING, 0x80, None)
         if self.h == ctypes.c_void_p(-1).value or self.h is None:

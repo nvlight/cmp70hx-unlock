@@ -34,3 +34,21 @@ workload, но не DXR: RT-прогоны на текущем драйвере 
 
 Полная методика и таблица исходных прогонов:
 [`history/GAME-BENCH-LOG.md`](history/GAME-BENCH-LOG.md).
+
+## RT-верификация, 2026-12-31
+
+RT Medium (rayTracingEnabled=true, reflections=true, sun/local shadows
+on, lighting Medium, path tracing off), 1920×1080, DLSS off, драйвер
+616.92, игра 2.12, запуск `Cyberpunk2077.exe -benchmark` (автоматический
+прогон, три повтора, медиана = каждый прогон):
+
+| Прогон | Папка | avg fps | min | max |
+|---|---|---|---|---|
+| 1 | `benchmark_2026-12-31_07-58-17` | 8,75 | 7,07 | 13,70 |
+| 2 | `benchmark_2026-12-31_08-01-10` | 8,76 | 7,14 | 13,67 |
+| 3 | `benchmark_2026-12-31_08-04-01` | 8,75 | 7,01 | 13,61 |
+
+RT-путь на активных 30 SM работает на текущем драйвере без крашей —
+пробел Stage 1 («DXR tier 1.0 заявлен, workload-доказательства нет»)
+закрыт. Настройки игры после прогонов возвращены из бэкапа
+(`UserSettings-before-RT-20261231.json`).

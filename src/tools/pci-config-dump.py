@@ -71,6 +71,7 @@ def speed_str(v):
 class WinRing0:
     def __init__(self, path):
         self.k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        self.k32.CreateFileW.restype = ctypes.c_void_p
         self.h = self.k32.CreateFileW(DEVICE_PATH, GENERIC_RW, 0, None,
                                      OPEN_EXISTING, 0x80, None)
         if self.h == ctypes.c_void_p(-1).value or self.h is None:
@@ -101,8 +102,9 @@ def sc(*args):
 
 
 def service_exists():
-    r = sc("query", SERVICE_NAME)
-    return "FAILED 1060" not in (r.stdout + r.stderr)
+    # Не по строке: на русской Windows sc query пишет «ошибка: 1060»,
+    # а не «FAILED 1060» — поиск по тексту врёт в обе стороны.
+    return sc("query", SERVICE_NAME).returncode == 0
 
 
 def install_driver(driver):
@@ -221,6 +223,10 @@ def dump(w, bdf, label):
     lnkctl2 = w.rd32(bdf, pcie + 0x30)
     print("+0x30 LNKCTL2  = 0x%08X   Target Link Speed [3:0] = %d"
           % (lnkctl2, lnkctl2 & 0xF))
+
+    lnksta2 = w.rd32(bdf, pcie + 0x32)
+    print("+0x32 LNKSTA2  = 0x%08X   (Gen3: Current De-emphasis [6:4], "
+          "EQ Phase [3:0])" % lnksta2)
     print()
     print("ВЕРДИКТ: кремний рекламирует максимум %s." % speed_str(maxgen))
     if maxgen < 2:

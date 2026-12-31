@@ -58,7 +58,9 @@ Stage 1 read-only на 30 SM показал: D3D12 raster работает, но
 not supported`), а `nvJPEG` library хотя и декодирует 1024×1024 JPEG со
 скоростью `784.6 MP/s`, поднимает только GPU utilization, но не счётчик
 JPEG-движка (`0%`). Поэтому аппаратный NVJPG не подтверждён. DXR `1.0` и
-Vulkan RT pipeline/AS заявлены, но текущего workload-доказательства нет;
+Vulkan RT pipeline/AS заявлены; RT-workload на текущем драйвере 616.92
+подтверждён 2026-12-31 (Cyberpunk RT Medium, 1080p, DLSS off — 8,75 fps
+медиана ×3, см. [`docs/GAME-BENCH-LOG.md`](docs/GAME-BENCH-LOG.md));
 `VK_KHR_ray_query` и Vulkan video extensions отсутствуют. Нельзя считать
 raster-бенчмарк доказательством RT/media или 48 SM. Детали:
 [`docs/STAGE1-30SM-AUDIT.md`](docs/STAGE1-30SM-AUDIT.md).
