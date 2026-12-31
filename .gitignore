@@ -20,6 +20,9 @@ blobs/
 # nothing needs them in the repository, and a stale .exe is a trap for readers
 # ("which of these three binaries is the current one?").
 *.exe
+# Owner exception (2026-12-31): pstated governor binary shipped in tools/
+# for manual on-demand use on CMP 70HX (see README); never autostart.
+!tools/nvidia-pstated.exe
 *.sys
 unlock_v2_test.*
 

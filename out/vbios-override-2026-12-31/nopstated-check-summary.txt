@@ -1,0 +1,55 @@
+No-pstated Cyberpunk verification after pstated was closed, 2026-12-31 evening.
+Question: does the card boost and run correctly without nvidia-pstated?
+Answer: yes for heavy loads, after clearing a leftover forced P-state.
+
+1) Root cause of the first failed attempt (nopstated-check1):
+   - Owner closed nvidia-pstated while its log shows the last transition
+     "GPU 0 entered performance state 8" (ProgramData\50HXUnlock\pstated.log).
+     Killing the daemon does NOT release the NVAPI force request: the driver
+     kept forced P8.
+   - Sampler during that run (nopstated-check1-sampler.csv, 609 samples):
+     SM = 420 MHz in ALL samples, utilization median 100%, power max 26.94 W,
+     voltage 662.5 mV (idle bin). GPU fully busy but pinned at idle clocks;
+     benchmark therefore ran at <10 fps and could not finish in 180 s.
+   - The old runner (run_cyberpunk_fast.ps1 via nopstated-cyberpunk-once.ps1)
+     killed the game at its fixed 180 s timeout: empty benchmark dir,
+     exit ABORTED-by-script. User correctly flagged this: the script must
+     wait for the process, not kill slow runs. Raw evidence:
+     nopstated-check1-sampler.csv, nopstated-check1-telemetry.csv.
+
+2) Fix: release the force to AUTO.
+   - set_force_pstate.py calls private NVAPI SetForcePstate (0x025BFB10,
+     same entry as cmp-pstate.py in the CMP 50HX idle-governor package)
+     with pstate=16 (AUTO); rc=0.
+   - Validation (fix-validate.ps1 + nopstated-fix-validate.csv): 3x bench_fp
+     all rc=0, FP32 13.25 TFLOPS; sampler 59 samples at 1890 MHz / P0 /
+     868.75 mV. Boost restored without pstated and without reboot.
+
+3) New runner run_cyberpunk_wait.ps1:
+   - Waits for the GAME process exit with no fixed timeout (absolute cap
+     3600 s). Crash-reporter windows are killed but do not end the wait.
+   - Heartbeat every 15 s (elapsed, GPU util/SM, frames bytes, CPU).
+   - Abort only on no-progress for 240 s (GPU util ~0 AND no file growth
+     AND no CPU advance, after 60 s grace) or the absolute cap.
+   - Wrapper: nopstated-cyberpunk-wait.ps1 (aborts if pstated is running).
+
+4) Verification run (nopstated-wait1, pstated absent):
+   - benchmark_2026-12-31_18-06-56: averageFps=59.365, minFps=48.184,
+     frames=3814, duration=64.25 s; process elapsed 100.3 s;
+     exit 0xC0000409 AFTER summary written (known post-benchmark reporter
+     pattern, not a mid-run crash); aborted=False.
+   - Sampler (nopstated-wait1-sampler.csv, 333 samples): all 333 at
+     SM=1890 MHz; voltage 862.5 mV x253 / 875.0 mV x80; power max 142.27 W;
+     temp max 57 C; throttle 0x1 (idle) only.
+
+Conclusions:
+- Auto-boost without pstated works for heavy loads (Cyberpunk, bench_fp):
+  1890 MHz / P0 sustained, ~59.4 fps vs stage median 59.830.
+- pstated matters only for light loads (GPU-Z render test ~20 W without it
+  vs ~100 W with it): there the driver arbiter does not step up on its own
+  quickly/for this workload class.
+- NEVER kill nvidia-pstated while it holds a forced state (its log shows
+  the current state): the force survives process death and pins the card
+  (here P8/420 MHz at 100% util). Release first: let it switch to its high
+  state (16/AUTO), or call SetForcePstate(16) via set_force_pstate.py.
+  A reboot also clears it, but the NVAPI release is surgical.
