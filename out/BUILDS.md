@@ -470,6 +470,33 @@ SHA-256 `esp-log-fullprobe-r0.txt`:
 же бинарнике проверен registry VBIOS override (+350 МГц PASS, +400 FAIL,
 см. [`../docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md`](../docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md)).
 
+## Переустановка ESP 2027-01-01: BootNextOnly PASS → promote
+
+| EFI | Среда | UEFI-лог | Итог |
+|---|---|---|---|
+| `3E1E2FB3D72777428CE8B9E1C23309AA`, 707584 (релиз 1.0.1/1.0.2, Quadro) | ESP disk 1 partition 2; `-BootNextOnly -AllowNewBuild`, затем promote первым в BootOrder отдельным запуском | `esp-log-reinstall-r1.txt` (`ESPLOG mode=esp-file`, readback OK) | PASS: `verify-log.ps1` код 0, `TIME final` 4880 мс, `G2RMS 2 of 2`, `GFX_SPEED_SELECT=0x4 SET`, `QDRV SET`, финальный `END` |
+
+SHA-256 `esp-log-reinstall-r1.txt`:
+`97c47c2f6399c8057e089a9e625e839c8599c4f969b35cbac8518df0549a9e0b`
+(111356 байт — транскрипт `read-log.ps1 -EspFile -EspLetter`, снят агентом
+при двух GPT-ESP через временный монт системного ESP). Запись
+`{091a475f-05e0-11f2-a4ea-888888888788}`; BCD-бэкапы и манифесты
+`esp-bcd-backup-20270101-153659.bcd` / `...-155625.bcd` в локальной
+Windows-копии `C:\cmp70hx-reinstall-20270101\out\`. Registry VBIOS override
+в этом прогоне отсутствовал (сток 1545 МГц); отдельный установочный
+комплект оформлен в `tools/vbios-override/` (см. `../docs/VBIOS-OVERRIDE.md`).
+
+После этого комплектом выполнен `load -Offset 300` (payload
+`a75b78c7…`, бэкап ключа `reg-0002-before-vbios-override-20270101-160640.reg`)
+и перезагрузка владельца. Проверка агентом: `vbios-loader verify` —
+**override-active** (running VBIOS = `a75b78c7…`, байт-в-байт),
+`nvidia-smi` Max Clocks **1845 МГц**; свежий ESP-лог той же загрузки
+`esp-log-reinstall-fgpc300-r2.txt` — `verify-log.ps1` код 0,
+`TIME final` 4870 мс, `QDRV SET`, `G2RMS 2 of 2`, финальный `END`;
+`{fwbootmgr}` displayorder: Unlock первой записью. SHA-256
+`esp-log-reinstall-fgpc300-r2.txt`:
+`b00f6eb68aeb0ae24fc59c229f0508345f9924f868c107a29bec495cb678156d`.
+
 ## Правило регистрации
 
 Новая строка появляется здесь только после завершённого аппаратного прогона

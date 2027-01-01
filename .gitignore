@@ -23,8 +23,23 @@ blobs/
 # Owner exception (2026-12-31): pstated governor binary shipped in tools/
 # for manual on-demand use on CMP 70HX (see README); never autostart.
 !tools/nvidia-pstated.exe
+# VBIOS override kit (tools/vbios-override/): payloads and the loader are
+# local working-tree files only (already covered by *.bin/*.exe above);
+# registry backups taken by the installer must never be committed either.
+# The .ps1/.cmd launchers in that directory ARE tracked.
+tools/vbios-override/backups/
+*.reg
 *.sys
 unlock_v2_test.*
+
+# Local copies moved from C:\cmp70* into the project working tree
+# (2027-01-01): preserved as-is (old script copies, BCD backups, bench
+# leftovers, the C: reinstall copy). Working-tree archive only - never
+# commit these duplicate trees; canonical files live in out/, src/, tools/.
+/cmp70hx-quadro-test/
+/cmp70hx-check/
+/cmp70hx-reinstall-20270101/
+/cmp70hx-unlock-bcd-*.bcd*
 
 # Local scratch
 *.log

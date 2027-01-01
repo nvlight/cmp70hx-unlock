@@ -112,6 +112,9 @@
     тех же часах/мощности. План и все
     артефакты: [`PLAN-VBIOS-OVERRIDE-2026-12-31.md`](PLAN-VBIOS-OVERRIDE-2026-12-31.md),
     [`../out/vbios-override-2026-12-31/`](../out/vbios-override-2026-12-31/README.md).
+    Установщик оформлен отдельным комплектом в проекте:
+    [`VBIOS-OVERRIDE.md`](VBIOS-OVERRIDE.md) (`tools/vbios-override/`;
+    tracked только текст запуска, payload/loader — локальное рабочее дерево).
     Окно `CrashReporter.exe` после завершённого бенчмарка считается штатным
     (не FAIL) и закрывается агентом автоматически.
   - Повторный глобальный поиск новых проектов 2026-12-31:

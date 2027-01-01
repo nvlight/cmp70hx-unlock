@@ -183,6 +183,17 @@ powershell -ExecutionPolicy Bypass -File out\install-esp.ps1 -Remove
 Запись raw-лога на GPT-диск запрещена: журнал пишется только в
 `70HXLOG.DAT` своим BlockIo/FAT-писателем.
 
+### VBIOS override — отдельный установочный комплект
+
+EFI-релиз частоту GPU не поднимает. Registry VBIOS override (`+350` МГц
+по умолчанию, `+300` допустим; `+400` запрещён — FAIL) устанавливается
+отдельным комплектом `tools/vbios-override/` из той же локальной
+Windows-копии проекта: `install-vbios-override.ps1 -DryRun`, затем без
+`-DryRun`, одна перезагрузка владельца, проверка агентом
+(`vbios-loader verify`, Max Clocks, ESP-лог). Payload и `vbios-loader.exe`
+лежат в рабочем дереве проекта локально и в git не попадают; состав,
+SHA-256, откат `-Unload` и запреты — [`docs/VBIOS-OVERRIDE.md`](docs/VBIOS-OVERRIDE.md).
+
 ## 6. Журнал после загрузки
 
 Пользователь сам перезагружает машину; запись «CMP 70HX Unlock» запускается

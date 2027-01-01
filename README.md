@@ -25,8 +25,9 @@ BootOrder и запускается автоматически, а при нео
 | PCIe | Gen1 x16 (после перепайки владельца); software-путь к Gen2 исчерпан серией E-A…E-P |
 | Время UEFI-прогона | около 4,8–4,9 с вместо 218,1 с |
 
-VBIOS override — это внешний Windows-механизм (`Panchovix/nvidia-windows-vbios-vix-loader`
-+ `nvbios.exe`), не входящий в EFI: драйвер загружает изменённый VBIOS из
+VBIOS override — это отдельный Windows-комплект в проекте
+(`tools/vbios-override/`, см. [`docs/VBIOS-OVERRIDE.md`](docs/VBIOS-OVERRIDE.md)),
+не входящий в EFI: драйвер загружает изменённый VBIOS из
 реестра без прошивки SPI и поднимает только частоты. План и результаты:
 [`docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md`](docs/PLAN-VBIOS-OVERRIDE-2026-12-31.md),
 сырые логи: [`out/vbios-override-2026-12-31/`](out/vbios-override-2026-12-31/README.md).
@@ -113,6 +114,9 @@ powershell -ExecutionPolicy Bypass -File out\install-esp.ps1 -BootNextOnly -Allo
 # после PASS-результата тот же установщик без -BootNextOnly
 # ставит запись первой в BootOrder на каждую загрузку:
 powershell -ExecutionPolicy Bypass -File out\install-esp.ps1 -AllowNewBuild
+# частота: отдельным комплектом после ESP (EFI её не делает), затем перезагрузка:
+powershell -ExecutionPolicy Bypass -File tools\vbios-override\install-vbios-override.ps1 -DryRun
+powershell -ExecutionPolicy Bypass -File tools\vbios-override\install-vbios-override.ps1 -Offset 350
 ```
 
 `-AllowNewBuild` здесь осознанная необходимость, а не обход проверки:
@@ -242,6 +246,7 @@ END   ---- end of log ----
   производительность/частоты, не fuse-unlock); read-only разведка и dry-run
   артефакты — [`out/vbios-override-2026-12-31/`](out/vbios-override-2026-12-31/README.md);
 - [`docs/QUADRO-BENCH.md`](docs/QUADRO-BENCH.md) — OpenGL A/B opt-in Quadro-оверрайда;
+- [`docs/VBIOS-OVERRIDE.md`](docs/VBIOS-OVERRIDE.md) — установка registry VBIOS override отдельным комплектом `tools/vbios-override/`;
 - [`out/BUILDS.md`](out/BUILDS.md) — актуальные MD5 и аппаратные эталоны;
 - [`docs/history/`](docs/history/README.md) — полная хронология исследований.
 
